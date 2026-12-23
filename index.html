@@ -34,24 +34,25 @@
       padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
     }
     .dept-btn.active { background: var(--gold); color: #1f1d1a; border-color: var(--gold); }
-    main { max-width: 1260px; margin: 16px auto; padding: 0 14px 40px; }
+    main { max-width: 1280px; margin: 16px auto; padding: 0 14px 40px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
     .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .admin-jump-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 12px 0; }
-    @media (max-width: 880px) { .grid-2, .grid-form { grid-template-columns: 1fr; } }
+    @media (max-width: 880px) { .grid-2, .grid-form, .grid-3 { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
     h2 { margin: 0 0 10px; font-size: 0.98rem; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
     h3 { margin: 10px 0 6px; font-size: 0.9rem; color: #3f3a33; }
     details.tree-group { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #fcfbf9; }
     details.tree-group summary { padding: 9px 12px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; list-style: none; }
-    .mat-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font-size: 0.84rem; }
-    .mat-meta { font-size: 0.75rem; color: var(--muted); }
-    .btn { background: var(--gold); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; }
+    .mat-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font-size: 0.84rem; flex-wrap: wrap; }
+    .mat-meta { font-size: 0.75rem; color: var(--muted); word-break: break-all; }
+    .btn { background: var(--gold); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; }
     .btn.secondary { background: #ece6db; color: var(--ink); }
     .btn.danger { background: #fee4e2; color: var(--danger); }
     label { display: block; font-size: 0.79rem; color: var(--muted); margin-bottom: 3px; }
     input, select { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.87rem; background: #fff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.83rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.82rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: right; }
     th { background: var(--gold-soft); font-weight: 600; }
     .alert { padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; margin-top: 8px; }
@@ -83,13 +84,14 @@
 <header>
   <h1>منظومة شركة العطور والطيب — من المنتج إلى المستهلك</h1>
   <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:0.8rem;">
+    <span id="userBadge" style="color:#e8cfa0;">زائر</span>
     <span id="syncStatus" style="color:#d8d0c4;">الوضع المحلي</span>
     <span id="activeDeptLabel" style="background:#a67c37; color:#1f1d1a; padding:3px 9px; border-radius:6px; font-weight:700;">المبيعات</span>
     <button id="lockSessionBtn" class="dept-btn no-print" style="display:none;" onclick="lockAllSessions()">إقفال الجلسة</button>
   </div>
 </header>
 
-<nav class="dept-nav">
+<nav class="dept-nav no-print">
   <button class="dept-btn active" data-dept="sales" onclick="switchDept('sales')">المبيعات</button>
   <button class="dept-btn" data-dept="technical" onclick="switchDept('technical')">الإدارة الفنية والجودة</button>
   <button class="dept-btn" data-dept="finance" onclick="switchDept('finance')">الإدارة المالية</button>
@@ -254,6 +256,36 @@
         <div class="kpi"><span>أصناف قرب النفاد (&lt;300)</span><strong id="admLowStock">0</strong></div>
         <div class="kpi"><span>سعر الوحدة الحالي</span><strong id="admFinalPrice">0.00 ر.س</strong></div>
       </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>روابط الأقسام الجاهزة للمشاركة</h3>
+        <div id="deptLinksBox"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>نموذج طلب مستخدم جديد (يُرسل لاعتماد الإدارة العامة)</h3>
+        <div class="grid-3">
+          <input id="reqUserName" placeholder="اسم المستخدم الكامل" />
+          <input id="reqUserEmail" type="email" placeholder="البريد الإلكتروني (name@company.com)" />
+          <select id="reqUserDept">
+            <option value="sales">المبيعات</option>
+            <option value="technical">الإدارة الفنية والجودة</option>
+            <option value="finance">الإدارة المالية</option>
+            <option value="production">الإنتاج والمختبر</option>
+            <option value="procurement">المشتريات والمخزون</option>
+          </select>
+        </div>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="requestNewUser()">إرسال طلب مستخدم جديد</button>
+          <button class="btn secondary" onclick="loadUsersForAdmin()">تحديث قائمة المستخدمين</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>المستخدمون وطلبات الاعتماد (مزامنة حية مع النافذة الأم)</h3>
+        <div id="usersTableWrap" class="mat-meta">جاري تحميل المستخدمين...</div>
+      </div>
+
       <h3>الاشتراطات النظامية والتعاقدية (Compliance_Terms)</h3>
       <div id="complianceTableWrap"></div>
     </div>
@@ -331,7 +363,10 @@
   let authDepts = { sales: true, guide: true };
   let hasFullAdminAccess = false;
   let activePin = "";
+  let currentUserName = "";
   let lastCalc = {};
+
+  const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("perfume_lab_sync") : null;
 
   function jsonp(url) {
     return new Promise((resolve, reject) => {
@@ -344,6 +379,20 @@
       s.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb;
       document.body.appendChild(s);
     });
+  }
+
+  function sendHeartbeat(actionText = "متصل") {
+    const payload = {
+      name: currentUserName || "مستخدم مباشر",
+      dept: currentDept,
+      lastAction: actionText,
+      time: new Date().toISOString()
+    };
+    try { localStorage.setItem("perfume_parent_sync", JSON.stringify(payload)); } catch (e) {}
+    if (syncChannel) syncChannel.postMessage(payload);
+    if (SCRIPT_URL && currentUserName) {
+      jsonp(`${SCRIPT_URL}?action=syncHeartbeat&name=${encodeURIComponent(currentUserName)}&lastAction=${encodeURIComponent(actionText + " - " + DEPT_NAMES[currentDept])}`).catch(() => {});
+    }
   }
 
   async function verifyPin(dept, pin) {
@@ -361,10 +410,15 @@
     document.getElementById("activeDeptLabel").textContent = DEPT_NAMES[dept];
     document.getElementById("lockSessionBtn").style.display = (hasFullAdminAccess || Object.keys(authDepts).length > 2) ? "inline-block" : "none";
 
-    const canSeeCost = hasFullAdminAccess || authDepts.finance || (dept === "finance" && authDepts.finance) || (dept === "admin" && hasFullAdminAccess);
+    const canSeeCost = hasFullAdminAccess || authDepts.finance;
     document.body.classList.toggle("can-see-cost", canSeeCost);
     renderTree();
     recalc();
+    if (dept === "admin" && hasFullAdminAccess) {
+      renderDeptLinks();
+      loadUsersForAdmin();
+    }
+    sendHeartbeat("فتح القسم");
   }
 
   async function switchDept(dept) {
@@ -401,6 +455,84 @@
     authDepts = { sales: true, guide: true };
     await loadFromSheets();
     applyDeptView("sales");
+  }
+
+  function renderDeptLinks() {
+    const base = `${location.origin}${location.pathname}`;
+    const depts = [
+      ["sales", "المبيعات"],
+      ["technical", "الإدارة الفنية والجودة"],
+      ["finance", "الإدارة المالية"],
+      ["production", "الإنتاج والمختبر"],
+      ["procurement", "المشتريات والمخزون"],
+      ["admin", "الإدارة العامة"]
+    ];
+    document.getElementById("deptLinksBox").innerHTML = depts.map(([k, label]) => {
+      const url = `${base}?mode=${k}`;
+      return `<div class="mat-item">
+        <div><strong>${label}</strong><div class="mat-meta">${url}</div></div>
+        <button class="btn secondary" onclick="navigator.clipboard?.writeText('${url}'); alert('تم نسخ رابط ${label}');">نسخ الرابط</button>
+      </div>`;
+    }).join("");
+  }
+
+  async function requestNewUser() {
+    const name = document.getElementById("reqUserName").value.trim();
+    const email = document.getElementById("reqUserEmail").value.trim();
+    const dept = document.getElementById("reqUserDept").value;
+    if (!name || !email) return alert("يرجى إدخال اسم المستخدم والبريد الإلكتروني.");
+    if (!SCRIPT_URL) return alert("يرجى ربط رابط Google Apps Script (SCRIPT_URL) لحفظ طلبات المستخدمين.");
+    try {
+      const res = await jsonp(`${SCRIPT_URL}?action=requestUser&name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}&dept=${encodeURIComponent(dept)}`);
+      if (res && res.ok) {
+        alert("تم تسجيل طلب المستخدم وبانتظار موافقة الإدارة العامة.");
+        document.getElementById("reqUserName").value = "";
+        document.getElementById("reqUserEmail").value = "";
+        loadUsersForAdmin();
+      } else {
+        alert("تعذر تسجيل الطلب.");
+      }
+    } catch (e) {
+      alert("حدث خطأ أثناء الاتصال بالخادم.");
+    }
+  }
+
+  async function loadUsersForAdmin() {
+    const wrap = document.getElementById("usersTableWrap");
+    if (!SCRIPT_URL || !hasFullAdminAccess) {
+      wrap.innerHTML = "يتطلب الاتصال بـ Google Sheets وصلاحية الإدارة العامة لعرض المستخدمين.";
+      return;
+    }
+    try {
+      const users = await jsonp(`${SCRIPT_URL}?action=listUsers&dept=admin&pin=${encodeURIComponent(activePin)}`);
+      if (!Array.isArray(users) || !users.length) {
+        wrap.innerHTML = "لا توجد طلبات مستخدمين مسجلة بعد.";
+        return;
+      }
+      wrap.innerHTML = `<table><thead><tr><th>الاسم</th><th>البريد</th><th>القسم</th><th>الحالة</th><th>آخر مزامنة</th><th>النشاط</th><th>إجراء</th></tr></thead>
+        <tbody>${users.map(u => `<tr>
+          <td>${u.Full_Name || ""}</td>
+          <td>${u.Email || ""}</td>
+          <td>${DEPT_NAMES[u.Department] || u.Department || ""}</td>
+          <td>${u.Status || ""}</td>
+          <td>${u.Last_Sync || ""}</td>
+          <td>${u.Last_Action || ""}</td>
+          <td>${u.Status !== "معتمد" ? `<button class="btn" onclick="approveUser('${u.User_ID}')">اعتماد وإرسال بالإيميل</button>` : "معتمد ✓"}</td>
+        </tr>`).join("")}</tbody></table>`;
+    } catch (e) {
+      wrap.innerHTML = "تعذر تحميل قائمة المستخدمين.";
+    }
+  }
+
+  async function approveUser(userId) {
+    if (!SCRIPT_URL || !hasFullAdminAccess) return;
+    const res = await jsonp(`${SCRIPT_URL}?action=approveUser&dept=admin&pin=${encodeURIComponent(activePin)}&userId=${encodeURIComponent(userId)}`);
+    if (res && res.ok) {
+      alert("تم اعتماد المستخدم وإرسال رابط القسم إلى بريده الإلكتروني.");
+      loadUsersForAdmin();
+    } else {
+      alert("تعذر الاعتماد، تحقق من صلاحية الإدارة وورقة Users_Log.");
+    }
   }
 
   function populatePresets() {
@@ -591,6 +723,7 @@
     if (SCRIPT_URL) {
       try { await jsonp(`${SCRIPT_URL}?action=saveOrder&customerName=${encodeURIComponent(cust)}&customerPhone=${encodeURIComponent(phone)}&formulaSummary=${encodeURIComponent(summary)}&totalPrice=${lastCalc.finalPrice.toFixed(2)}`); } catch (e) {}
     }
+    sendHeartbeat("حفظ طلب: " + summary);
     window.open(`https://wa.me/${SETTINGS.whatsapp}?text=${encodeURIComponent(`طلب جديد:\nالعميل: ${cust}\nالمنتج: ${summary}\nالإجمالي: ${lastCalc.finalPrice.toFixed(2)} ر.س`)}`, "_blank");
   }
 
@@ -627,13 +760,25 @@
     recalc();
   }
 
+  if (syncChannel) {
+    syncChannel.onmessage = () => {
+      if (hasFullAdminAccess && currentDept === "admin") loadUsersForAdmin();
+    };
+  }
+
   async function init() {
+    const params = new URLSearchParams(location.search);
+    currentUserName = (params.get("user") || "").trim();
+    if (currentUserName) document.getElementById("userBadge").textContent = `المستخدم: ${currentUserName}`;
+
     populatePresets();
     renderChannelPolicy();
     renderTree();
     recalc();
     await loadFromSheets();
-    const mode = new URLSearchParams(location.search).get("mode");
+    sendHeartbeat("دخول النظام");
+
+    const mode = params.get("mode");
     if (mode && DEPT_NAMES[mode] && mode !== "sales") await switchDept(mode);
   }
   init();
