@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مختبر العطور والطيب — منظومة متكاملة</title>
+  <title>منظومة شركة العطور والطيب — من المنتج إلى المستهلك</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1f1d1a" />
   <script>
@@ -13,184 +13,256 @@
   </script>
   <style>
     :root {
-      --bg: #f6f4f0; --card: #ffffff; --ink: #1f1d1a; --muted: #6c655c;
+      --bg: #f5f3ee; --card: #ffffff; --ink: #1f1d1a; --muted: #6c655c;
       --gold: #a67c37; --gold-soft: #f5efe3; --border: #e5ded2;
-      --danger: #b42318; --ok: #067647;
+      --danger: #b42318; --ok: #067647; --info: #175cd3;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; }
     header {
-      background: #1f1d1a; color: #fff; padding: 14px 18px;
+      background: #1f1d1a; color: #fff; padding: 12px 18px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      position: sticky; top: 0; z-index: 10;
+      position: sticky; top: 0; z-index: 20;
     }
-    header h1 { margin: 0; font-size: 1.08rem; font-weight: 700; color: #e8cfa0; }
-    .mode-btn {
-      background: transparent; color: #fff; border: 1px solid #a67c37;
-      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    header h1 { margin: 0; font-size: 1.05rem; color: #e8cfa0; }
+    .dept-nav {
+      display: flex; gap: 6px; flex-wrap: wrap; background: #2d2924; padding: 8px 14px;
+      position: sticky; top: 52px; z-index: 19; border-bottom: 1px solid #3f3a33;
     }
-    .mode-btn.admin { background: #a67c37; color: #1f1d1a; font-weight: 700; }
-    main { max-width: 1180px; margin: 18px auto; padding: 0 14px 40px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; }
-    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    .dept-btn {
+      background: transparent; color: #e5ded2; border: 1px solid #595248;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+    }
+    .dept-btn.active { background: var(--gold); color: #1f1d1a; border-color: var(--gold); }
+    main { max-width: 1260px; margin: 16px auto; padding: 0 14px 40px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
+    .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 880px) { .grid-2, .grid-form { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
-    h2 { margin: 0 0 12px; font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    h2 { margin: 0 0 10px; font-size: 0.98rem; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    h3 { margin: 10px 0 6px; font-size: 0.9rem; color: #3f3a33; }
     details.tree-group { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #fcfbf9; }
-    details.tree-group summary { padding: 10px 12px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
-    .mat-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 0.86rem; }
+    details.tree-group summary { padding: 9px 12px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; list-style: none; }
+    .mat-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font-size: 0.84rem; }
     .mat-meta { font-size: 0.75rem; color: var(--muted); }
-    .btn { background: var(--gold); color: #fff; border: none; padding: 8px 13px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .btn { background: var(--gold); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; }
     .btn.secondary { background: #ece6db; color: var(--ink); }
     .btn.danger { background: #fee4e2; color: var(--danger); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; background: #fff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.84rem; }
+    label { display: block; font-size: 0.79rem; color: var(--muted); margin-bottom: 3px; }
+    input, select { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.87rem; background: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.83rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: right; }
     th { background: var(--gold-soft); font-weight: 600; }
     .alert { padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; margin-top: 8px; }
     .alert.err { background: #fee4e2; color: var(--danger); }
     .alert.ok { background: #ecfdf3; color: var(--ok); }
-    .totals { margin-top: 12px; background: var(--gold-soft); border: 1px solid #e2d1b2; border-radius: 10px; padding: 12px; }
-    .tot-row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 0.9rem; }
-    .tot-row.final { font-size: 1.12rem; font-weight: 700; border-top: 1px solid #d5c19c; padding-top: 8px; margin-top: 8px; }
-
-    /* إخفاء صارم لعناصر الإدارة في وضع المبيعات */
-    .admin-only { display: none !important; }
-    th.admin-only-cell, td.admin-only-cell { display: none !important; }
-    body.is-admin .admin-only.field-col { display: flex !important; flex-direction: column; }
-    body.is-admin .admin-only.tot-row { display: flex !important; }
-    body.is-admin .admin-only.card { display: block !important; }
-    body.is-admin th.admin-only-cell, body.is-admin td.admin-only-cell { display: table-cell !important; }
-
-    .policy-box { background: #fcfbf9; border: 1px dashed #d5c19c; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+    .alert.info { background: #eff8ff; color: var(--info); }
+    .totals { margin-top: 10px; background: var(--gold-soft); border: 1px solid #e2d1b2; border-radius: 10px; padding: 12px; }
+    .tot-row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 0.88rem; }
+    .tot-row.final { font-size: 1.1rem; font-weight: 700; border-top: 1px solid #d5c19c; padding-top: 8px; margin-top: 8px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #fcfbf9; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kpi span { font-size: 0.76rem; color: var(--muted); display: block; }
+    .kpi strong { font-size: 1.15rem; color: var(--ink); }
+    .bar-wrap { margin: 6px 0; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 3px; }
+    .bar-bg { background: #ece6db; border-radius: 99px; height: 12px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 99px; transition: width 0.25s; }
+    .dept-panel { display: none; }
+    .dept-panel.active { display: block; }
+    .cost-secret { display: none !important; }
+    body.can-see-cost .cost-secret { display: flex !important; }
+    body.can-see-cost td.cost-secret, body.can-see-cost th.cost-secret { display: table-cell !important; }
+    .guide-step { border-right: 3px solid var(--gold); padding: 6px 12px; margin-bottom: 10px; background: #fcfbf9; border-radius: 0 8px 8px 0; }
+    @media print { header, .dept-nav, .no-print { display: none !important; } }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>مختبر العطور والطيب — منظومة متكاملة</h1>
-  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-    <span id="syncStatus" style="font-size:0.78rem; color:#d8d0c4;">الوضع المحلي</span>
-    <button id="modeBtn" class="mode-btn" onclick="toggleMode()">وضع المبيعات</button>
+  <h1>منظومة شركة العطور والطيب — من المنتج إلى المستهلك</h1>
+  <div style="display:flex; gap:10px; align-items:center; font-size:0.8rem;">
+    <span id="syncStatus" style="color:#d8d0c4;">الوضع المحلي</span>
+    <span id="activeDeptLabel" style="background:#a67c37; color:#1f1d1a; padding:3px 9px; border-radius:6px; font-weight:700;">المبيعات</span>
   </div>
 </header>
 
+<nav class="dept-nav">
+  <button class="dept-btn active" data-dept="sales" onclick="switchDept('sales')">المبيعات</button>
+  <button class="dept-btn" data-dept="technical" onclick="switchDept('technical')">الإدارة الفنية والجودة</button>
+  <button class="dept-btn" data-dept="finance" onclick="switchDept('finance')">الإدارة المالية</button>
+  <button class="dept-btn" data-dept="production" onclick="switchDept('production')">الإنتاج والمختبر</button>
+  <button class="dept-btn" data-dept="procurement" onclick="switchDept('procurement')">المشتريات والمخزون</button>
+  <button class="dept-btn" data-dept="admin" onclick="switchDept('admin')">الإدارة العامة</button>
+  <button class="dept-btn" data-dept="guide" onclick="switchDept('guide')">دليل المستخدم والاكواد</button>
+</nav>
+
 <main>
-  <div>
-    <section class="card">
-      <h2>1. اختيار التركيبات المعتمدة والقنوات</h2>
-      <div class="grid-2">
-        <div>
-          <label>قالب تركيبة جاهز</label>
-          <select id="presetSelect" onchange="loadPresetFormula()">
-            <option value="">— تركيب مخصص —</option>
-          </select>
+  <!-- 1. نافذة المبيعات -->
+  <section id="panel-sales" class="dept-panel active">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2>اختيار التركيبات الجاهزة وقناة البيع</h2>
+          <div class="grid-form">
+            <div>
+              <label>قالب تركيبة معتمد</label>
+              <select id="presetSelect" onchange="loadPresetFormula()"></select>
+            </div>
+            <div>
+              <label>قناة البيع</label>
+              <select id="channelSelect" onchange="renderChannelPolicy()"></select>
+            </div>
+          </div>
+          <div id="channelPolicy" class="alert info"></div>
         </div>
-        <div>
-          <label>قناة البيع والتعاقد</label>
-          <select id="channelSelect" onchange="renderChannelPolicy()">
-            <option value="CHN-01">المتجر المباشر (B2C)</option>
-            <option value="CHN-02">الجملة والشركات (B2B)</option>
-            <option value="CHN-03">الهدايا والمواسم</option>
-          </select>
-        </div>
-      </div>
-      <div id="channelPolicy" class="policy-box"></div>
-    </section>
-
-    <section class="card">
-      <h2>2. شجرة المواد الخام والنوتات العطرية</h2>
-      <input id="searchMat" placeholder="بحث في العود، المسك، العنبر، الزهور، البخور..." oninput="renderTree()" style="margin-bottom:10px;" />
-      <div id="catalogTree"></div>
-    </section>
-  </div>
-
-  <div>
-    <section class="card">
-      <h2>3. بناء التركيبة وحاسبة التسعير</h2>
-      <div class="grid-2">
-        <div>
-          <label>اسم العطر / المنتج</label>
-          <input id="formulaName" value="عطر مخصص فاخر" />
-        </div>
-        <div>
-          <label>نوع المنتج</label>
-          <select id="productType" onchange="applyTypeDefaults()">
-            <option value="Extrait">Extrait de Parfum (25% - 40%)</option>
-            <option value="EDP" selected>Eau de Parfum (15% - 20%)</option>
-            <option value="EDT">Eau de Toilette (5% - 15%)</option>
-            <option value="Oil">دهن صافي / عود (100% زيتي)</option>
-            <option value="Mukhammariyah">مخمرية (80% زيتي)</option>
-          </select>
-        </div>
-        <div>
-          <label>حجم العبوة (مل)</label>
-          <input id="bottleSize" type="number" value="100" min="3" oninput="recalc()" />
-        </div>
-        <div>
-          <label>نسبة التركيز (%)</label>
-          <input id="concentration" type="number" value="20" min="1" max="100" oninput="recalc()" />
-        </div>
-        <div class="admin-only field-col">
-          <label>هامش الربح (%)</label>
-          <input id="profitMargin" type="number" value="40" min="5" max="90" oninput="recalc()" />
-        </div>
-        <div class="admin-only field-col">
-          <label>تكلفة التعبئة والعمالة (ر.س)</label>
-          <input id="laborCost" type="number" value="10" min="0" oninput="recalc()" />
+        <div class="card">
+          <h2>شجرة الأصناف والمواد الخام</h2>
+          <input id="searchMat" placeholder="بحث في العود، المسك، العنبر، الزهور، الأخشاب، البخور..." oninput="renderTree()" style="margin-bottom:8px;" />
+          <div id="catalogTree"></div>
         </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>المادة</th>
-            <th>نسبة الزيت (%)</th>
-            <th>الوزن (غ)</th>
-            <th class="admin-only-cell">التكلفة</th>
-            <th>حذف</th>
-          </tr>
-        </thead>
-        <tbody id="formulaBody"></tbody>
-      </table>
+      <div>
+        <div class="card">
+          <h2>بناء المنتج وحاسبة التسعير</h2>
+          <div class="grid-form">
+            <div><label>اسم المنتج</label><input id="formulaName" value="عطر ليل العود الملكي" /></div>
+            <div>
+              <label>نوع المنتج</label>
+              <select id="productType" onchange="applyTypeDefaults()">
+                <option value="Extrait">Extrait de Parfum (25% - 40%)</option>
+                <option value="EDP" selected>Eau de Parfum (15% - 20%)</option>
+                <option value="EDT">Eau de Toilette (5% - 15%)</option>
+                <option value="Oil">دهن صافي / عود (100% زيتي)</option>
+                <option value="Mukhammariyah">مخمرية (80% زيتي)</option>
+                <option value="Bakhoor">بخور ومعمول (صلب)</option>
+              </select>
+            </div>
+            <div><label>حجم العبوة (مل/غ)</label><input id="bottleSize" type="number" value="100" min="3" oninput="recalc()" /></div>
+            <div><label>نسبة التركيز العطري (%)</label><input id="concentration" type="number" value="20" min="1" max="100" oninput="recalc()" /></div>
+          </div>
 
-      <div id="ifraAlert"></div>
+          <table>
+            <thead>
+              <tr><th>المادة</th><th>النسبة (%)</th><th>الوزن (غ)</th><th class="cost-secret">التكلفة</th><th class="no-print">حذف</th></tr>
+            </thead>
+            <tbody id="formulaBody"></tbody>
+          </table>
 
-      <div class="totals">
-        <div class="tot-row"><span>وزن الزيت العطري:</span><strong id="oilWeightLbl">0 غ</strong></div>
-        <div class="tot-row"><span>وزن المذيب / الكحول:</span><strong id="solventWeightLbl">0 غ</strong></div>
-        <div class="tot-row admin-only"><span>التكلفة المباشرة:</span><strong id="directCostLbl">0.00 ر.س</strong></div>
-        <div class="tot-row"><span>السعر قبل الضريبة:</span><strong id="netPriceLbl">0.00 ر.س</strong></div>
-        <div class="tot-row"><span>ضريبة القيمة المضافة (15%):</span><strong id="vatLbl">0.00 ر.س</strong></div>
-        <div class="tot-row final"><span>السعر النهائي:</span><span id="finalPriceLbl">0.00 ر.س</span></div>
+          <div id="ifraAlert"></div>
+
+          <div class="totals">
+            <div class="tot-row"><span>وزن الزيت العطري الكلي:</span><strong id="oilWeightLbl">0 غ</strong></div>
+            <div class="tot-row"><span>وزن المذيب / الكحول / الحامل:</span><strong id="solventWeightLbl">0 غ</strong></div>
+            <div class="tot-row cost-secret"><span>التكلفة المباشرة الإجمالية:</span><strong id="directCostLbl">0.00 ر.س</strong></div>
+            <div class="tot-row"><span>السعر قبل الضريبة:</span><strong id="netPriceLbl">0.00 ر.س</strong></div>
+            <div class="tot-row"><span>ضريبة القيمة المضافة (15%):</span><strong id="vatLbl">0.00 ر.س</strong></div>
+            <div class="tot-row final"><span>السعر النهائي للعميل:</span><span id="finalPriceLbl">0.00 ر.س</span></div>
+          </div>
+
+          <div class="card" style="margin-top:12px; margin-bottom:0; background:#fcfbf9;">
+            <h3>التشارت البياني للهرم العطري (توزيع النوتات)</h3>
+            <div id="notesChart"></div>
+          </div>
+
+          <label style="margin-top:10px; display:flex; gap:8px; align-items:center; color:var(--ink);">
+            <input id="acceptTerms" type="checkbox" style="width:auto;" />
+            <span>أقر بموافقة العميل على اشتراطات السلامة والتخزين والدفع والتعاقد.</span>
+          </label>
+          <div class="grid-form" style="margin-top:8px;">
+            <input id="customerName" placeholder="اسم العميل / الشركة" />
+            <input id="customerPhone" placeholder="رقم الجوال" />
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;" class="no-print">
+            <button class="btn" onclick="submitOrder()">حفظ الطلب وإرسال واتساب</button>
+            <button class="btn secondary" onclick="window.print()">طباعة بطاقة المنتج</button>
+          </div>
+        </div>
       </div>
+    </div>
+  </section>
 
-      <label style="margin-top:10px; display:flex; gap:8px; align-items:center; color:var(--ink);">
-        <input id="acceptTerms" type="checkbox" style="width:auto;" />
-        <span>أوافق على اشتراطات السلامة (IFRA)، التخزين، والدفع والتعاقد المعتمدة.</span>
-      </label>
+  <!-- 2. الإدارة الفنية وضبط الجودة -->
+  <section id="panel-technical" class="dept-panel">
+    <div class="card">
+      <h2>الإدارة الفنية وضبط الجودة (IFRA &amp; COA)</h2>
+      <div id="techChecks"></div>
+      <h3>تشارت توازن الهرم العطري للمنتج الحالي</h3>
+      <div id="techNotesChart"></div>
+      <h3 style="margin-top:14px;">سجل مواصفات ضبط الجودة (QC_Specs)</h3>
+      <div id="qcTableWrap"></div>
+    </div>
+  </section>
 
-      <div class="grid-2" style="margin-top:10px;">
-        <input id="customerName" placeholder="اسم العميل / الجهة" />
-        <input id="customerPhone" placeholder="رقم الجوال" />
+  <!-- 3. الإدارة المالية -->
+  <section id="panel-finance" class="dept-panel">
+    <div class="card">
+      <h2>الإدارة المالية وتحليل التكاليف والأرباح</h2>
+      <div class="grid-form" style="margin-bottom:12px;">
+        <div><label>هامش الربح المستهدف (%)</label><input id="profitMargin" type="number" value="40" min="5" max="90" oninput="recalc()" /></div>
+        <div><label>تكلفة التعبئة والعمالة للوحدة (ر.س)</label><input id="laborCost" type="number" value="10" min="0" oninput="recalc()" /></div>
       </div>
-      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-        <button class="btn" onclick="submitOrder()">اعتماد وحفظ وإرسال واتساب</button>
-        <button class="btn secondary" onclick="window.print()">طباعة بطاقة المنتج والجودة</button>
+      <div class="kpi-row">
+        <div class="kpi"><span>تكلفة المواد الخام</span><strong id="finMatCost">0.00 ر.س</strong></div>
+        <div class="kpi"><span>المذيب + العبوة + العمالة</span><strong id="finOverheadCost">0.00 ر.س</strong></div>
+        <div class="kpi"><span>صافي الربح للوحدة</span><strong id="finProfit">0.00 ر.س</strong></div>
+        <div class="kpi"><span>هامش الربح الفعلي</span><strong id="finMarginPct">0%</strong></div>
       </div>
-    </section>
+      <h3>تشارت تفصيل هيكل التكلفة والسعر</h3>
+      <div id="financeChart"></div>
+    </div>
+  </section>
 
-    <section class="card admin-only">
-      <h2>4. ضبط الجودة والتخزين والاشتراطات (إدارة)</h2>
-      <div id="qcSummary" class="mat-meta"></div>
-      <div id="storageSummary" class="mat-meta" style="margin-top:8px;"></div>
-    </section>
-  </div>
+  <!-- 4. الإنتاج والمختبر -->
+  <section id="panel-production" class="dept-panel">
+    <div class="card">
+      <h2>أمر تشغيل الإنتاج والمختبر (بدون أسعار)</h2>
+      <div id="prodOrderCard"></div>
+      <button class="btn secondary no-print" style="margin-top:10px;" onclick="window.print()">طباعة أمر التشغيل</button>
+    </div>
+  </section>
+
+  <!-- 5. المشتريات والمخزون -->
+  <section id="panel-procurement" class="dept-panel">
+    <div class="card">
+      <h2>إدارة المشتريات والمخزون وتنبيهات إعادة الطلب</h2>
+      <div id="procTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- 6. الإدارة العامة -->
+  <section id="panel-admin" class="dept-panel">
+    <div class="card">
+      <h2>لوحة الإدارة العامة ومؤشرات الأداء</h2>
+      <div class="kpi-row">
+        <div class="kpi"><span>إجمالي الأصناف النشطة</span><strong id="admMatCount">0</strong></div>
+        <div class="kpi"><span>قوالب التركيبات</span><strong id="admFormCount">0</strong></div>
+        <div class="kpi"><span>أصناف قرب النفاد (&lt;300)</span><strong id="admLowStock">0</strong></div>
+        <div class="kpi"><span>سعر الوحدة الحالي</span><strong id="admFinalPrice">0.00 ر.س</strong></div>
+      </div>
+      <h3>ملخص الإدارات</h3>
+      <div class="alert ok">جميع البيانات متزامنة مع Google Sheets، وتُدار الصلاحيات عبر رمز PIN لكل قسم في ورقة <strong>Settings</strong>.</div>
+    </div>
+  </section>
+
+  <!-- 7. دليل المستخدم والاكواد -->
+  <section id="panel-guide" class="dept-panel">
+    <div class="card">
+      <h2>دليل استخدام التطبيق وبناء المنتج ضمن الأكواد العالمية والمحلية</h2>
+      <div class="guide-step"><strong>الخطوة 1 — اختيار القالب أو التركيب المخصص:</strong> ابدأ من تبويب <em>المبيعات</em>، واختر قالباً جاهزاً أو أضف المواد من الشجرة، ثم حدد حجم العبوة والتركيز.</div>
+      <div class="guide-step"><strong>الخطوة 2 — ضبط الجودة والسلامة (IFRA / GSO / SFDA):</strong> راجع نافذة <em>الإدارة الفنية والجودة</em> للتأكد من عدم تجاوز النسب المسموحة (خاصة في الحمضيات مثل البرغموت والزيوت الحساسة مثل القرفة والقرنفل)، وإرفاق شهادة التحليل (COA) وبطاقة السلامة (SDS)، وتوثيق اتفاقية <strong>CITES</strong> للعود الطبيعي.</div>
+      <div class="guide-step"><strong>الخطوة 3 — الامتثال في الوطن العربي والسعودية:</strong> التزم باشتراطات هيئة الغذاء والدواء السعودية (<strong>SFDA</strong>) ولائحة مستحضرات التجميل الخليجية (<strong>GSO 1943</strong>): طباعة المكونات (INCI)، بلد المنشأ، رقم التشغيلة (Batch)، تاريخ الصلاحية، وتحذيرات القابلية للاشتعال.</div>
+      <div class="guide-step"><strong>الخطوة 4 — التسعير والاعتماد المالي:</strong> راجع التكلفة المباشرة وهامش الربح وضريبة القيمة المضافة (15%) في نافذة <em>الإدارة المالية</em> قبل اعتماد الطلب.</div>
+      <div class="guide-step"><strong>الخطوة 5 — الإنتاج والتعتيق والتخزين:</strong> اطبع أمر التشغيل من نافذة <em>الإنتاج والمختبر</em> (بلا أسعار)، والتزم بفترة التعتيق (14–30 يوماً حسب النوع) وحفظ الزيوت في مكان مظلم (15–20°م) وتطبيق نظام <strong>FEFO / FIFO</strong>.</div>
+      <div class="guide-step"><strong>الخطوة 6 — المشتريات والتموين:</strong> تابع تبويب <em>المشتريات والمخزون</em> لإصدار أوامر الشراء فور نزول الرصيد عن الحد الأدنى.</div>
+    </div>
+  </section>
 </main>
 
 <script>
-  // ضع رابط نشر Google Apps Script Web App هنا
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0fuoJxeJ_KuzTWxi09noOybrbPPJoE8vs9ycGgBY4E6I881WL8mTGfD3S2OAxdsKgxw/exec";
+  // ضع رابط نشر Google Apps Script هنا
+  const SCRIPT_URL = "";
 
   const SETTINGS = {
     vatPct: 15,
@@ -201,21 +273,34 @@
     defaultLabor: 10
   };
 
+  const DEPT_NAMES = {
+    sales: "المبيعات",
+    technical: "الإدارة الفنية والجودة",
+    finance: "الإدارة المالية",
+    production: "الإنتاج والمختبر",
+    procurement: "المشتريات والمخزون",
+    admin: "الإدارة العامة",
+    guide: "دليل المستخدم والاكواد"
+  };
+
   let MATERIALS = [
-    { ID:"MAT-001", Category:"العود", Name_AR:"دهن عود كمبودي معتّق", Note_Level:"Base", Cost_Per_Unit_SAR:18.5, IFRA_Max_Percent:100 },
-    { ID:"MAT-002", Category:"العود", Name_AR:"دهن عود هندي فاخر", Note_Level:"Base", Cost_Per_Unit_SAR:22.0, IFRA_Max_Percent:100 },
-    { ID:"MAT-003", Category:"المسك", Name_AR:"مسك أبيض نقي", Note_Level:"Fixative", Cost_Per_Unit_SAR:2.5, IFRA_Max_Percent:100 },
-    { ID:"MAT-004", Category:"المسك", Name_AR:"مسك الطهارة الكريمي", Note_Level:"Fixative", Cost_Per_Unit_SAR:3.2, IFRA_Max_Percent:100 },
-    { ID:"MAT-005", Category:"العنبر", Name_AR:"أمبروكسان (بديل العنبر)", Note_Level:"Fixative", Cost_Per_Unit_SAR:4.8, IFRA_Max_Percent:100 },
-    { ID:"MAT-006", Category:"الزهور", Name_AR:"ورد طائفي نقي", Note_Level:"Middle", Cost_Per_Unit_SAR:15.0, IFRA_Max_Percent:10 },
-    { ID:"MAT-007", Category:"الزهور", Name_AR:"مطلق الياسمين", Note_Level:"Middle", Cost_Per_Unit_SAR:14.0, IFRA_Max_Percent:2 },
-    { ID:"MAT-008", Category:"الحمضيات والتوابل", Name_AR:"برغموت إيطالي", Note_Level:"Top", Cost_Per_Unit_SAR:1.8, IFRA_Max_Percent:0.4 },
-    { ID:"MAT-009", Category:"الحمضيات والتوابل", Name_AR:"زعفران أحمر فاخر", Note_Level:"Top", Cost_Per_Unit_SAR:12.0, IFRA_Max_Percent:5 }
+    { ID:"MAT-001", Category:"العود", Name_AR:"دهن عود كمبودي معتّق", Note_Level:"Base", Cost_Per_Unit_SAR:18.5, IFRA_Max_Percent:100, Stock_Qty:500 },
+    { ID:"MAT-002", Category:"العود", Name_AR:"دهن عود هندي فاخر", Note_Level:"Base", Cost_Per_Unit_SAR:22.0, IFRA_Max_Percent:100, Stock_Qty:300 },
+    { ID:"MAT-003", Category:"المسك", Name_AR:"مسك أبيض نقي", Note_Level:"Fixative", Cost_Per_Unit_SAR:2.5, IFRA_Max_Percent:100, Stock_Qty:1000 },
+    { ID:"MAT-004", Category:"المسك", Name_AR:"مسك الطهارة الكريمي", Note_Level:"Fixative", Cost_Per_Unit_SAR:3.2, IFRA_Max_Percent:100, Stock_Qty:800 },
+    { ID:"MAT-005", Category:"العنبر", Name_AR:"أمبروكسان (بديل العنبر)", Note_Level:"Fixative", Cost_Per_Unit_SAR:4.8, IFRA_Max_Percent:100, Stock_Qty:750 },
+    { ID:"MAT-006", Category:"الزهور", Name_AR:"ورد طائفي نقي", Note_Level:"Middle", Cost_Per_Unit_SAR:15.0, IFRA_Max_Percent:10, Stock_Qty:250 },
+    { ID:"MAT-007", Category:"الزهور", Name_AR:"مطلق الياسمين", Note_Level:"Middle", Cost_Per_Unit_SAR:14.0, IFRA_Max_Percent:2, Stock_Qty:200 },
+    { ID:"MAT-008", Category:"الحمضيات والتوابل", Name_AR:"برغموت إيطالي", Note_Level:"Top", Cost_Per_Unit_SAR:1.8, IFRA_Max_Percent:0.4, Stock_Qty:900 },
+    { ID:"MAT-009", Category:"الحمضيات والتوابل", Name_AR:"زعفران أحمر فاخر", Note_Level:"Top", Cost_Per_Unit_SAR:12.0, IFRA_Max_Percent:5, Stock_Qty:150 },
+    { ID:"MAT-035", Category:"الأخشاب", Name_AR:"خشب الصندل", Note_Level:"Base", Cost_Per_Unit_SAR:13.0, IFRA_Max_Percent:100, Stock_Qty:320 },
+    { ID:"MAT-049", Category:"الغورماند", Name_AR:"فانيليا مدغشقر", Note_Level:"Base", Cost_Per_Unit_SAR:4.4, IFRA_Max_Percent:10, Stock_Qty:650 },
+    { ID:"MAT-052", Category:"البخور والمعمول", Name_AR:"كسر عود ومعمول دوسري", Note_Level:"Base", Cost_Per_Unit_SAR:9.5, IFRA_Max_Percent:100, Stock_Qty:500 }
   ];
 
   let FORMULAS = [
-    { Formula_ID:"FRM-101", Name_AR:"ليل العود الملكي", Product_Type:"Extrait", Bottle_Size_ML:100, Concentration_Pct:30, Ingredients_JSON:'[{"id":"MAT-001","pct":60},{"id":"MAT-005","pct":40}]' },
-    { Formula_ID:"FRM-102", Name_AR:"نفحة الورد والمسك", Product_Type:"EDP", Bottle_Size_ML:100, Concentration_Pct:20, Ingredients_JSON:'[{"id":"MAT-006","pct":50},{"id":"MAT-003","pct":50}]' }
+    { Formula_ID:"FRM-101", Name_AR:"عطر ليل العود الملكي", Product_Type:"Extrait", Bottle_Size_ML:100, Concentration_Pct:30, Maceration_Days:30, Ingredients_JSON:'[{"id":"MAT-001","pct":50},{"id":"MAT-005","pct":30},{"id":"MAT-009","pct":20}]' },
+    { Formula_ID:"FRM-102", Name_AR:"نفحة الورد والمسك", Product_Type:"EDP", Bottle_Size_ML:100, Concentration_Pct:20, Maceration_Days:21, Ingredients_JSON:'[{"id":"MAT-006","pct":40},{"id":"MAT-003","pct":60}]' }
   ];
 
   let CHANNELS = [
@@ -224,10 +309,13 @@
     { Channel_ID:"CHN-03", Channel_Name:"الهدايا والمواسم", Min_Order_SAR:500, Payment_Terms:"100% عند التأكيد", Return_Policy:"استبدال قبل تاريخ التجهيز", Invoice_Type:"ضريبية مبسطة" }
   ];
 
-  let FORMULA = [{ id:"MAT-001", pct:50 }, { id:"MAT-005", pct:50 }];
-  let isAdmin = false;
-  let adminPin = "";
-  let lastCalc = { netPrice:0, vat:0, finalPrice:0, directCost:0 };
+  let QC_SPECS = [];
+
+  let FORMULA = [{ id:"MAT-001", pct:50 }, { id:"MAT-005", pct:30 }, { id:"MAT-009", pct:20 }];
+  let currentDept = "sales";
+  let authDepts = { sales: true, guide: true };
+  let activePin = "";
+  let lastCalc = {};
 
   function jsonp(url) {
     return new Promise((resolve, reject) => {
@@ -242,16 +330,43 @@
     });
   }
 
+  async function verifyPin(dept, pin) {
+    if (!SCRIPT_URL) return pin === "0000";
+    try {
+      const r = await jsonp(`${SCRIPT_URL}?action=verifyPin&dept=${encodeURIComponent(dept)}&pin=${encodeURIComponent(pin)}`);
+      return Boolean(r && r.ok);
+    } catch (e) { return false; }
+  }
+
+  async function switchDept(dept) {
+    if (!authDepts[dept]) {
+      const pin = prompt(`أدخل رمز الدخول لقسم (${DEPT_NAMES[dept]}):`);
+      if (pin === null) return;
+      if (!await verifyPin(dept, pin.trim())) return alert("رمز الدخول غير صحيح.");
+      authDepts[dept] = true;
+      activePin = pin.trim();
+      await loadFromSheets();
+    }
+    currentDept = dept;
+    document.querySelectorAll(".dept-btn").forEach(b => b.classList.toggle("active", b.dataset.dept === dept));
+    document.querySelectorAll(".dept-panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + dept));
+    document.getElementById("activeDeptLabel").textContent = DEPT_NAMES[dept];
+
+    const canSeeCost = (dept === "finance" || dept === "admin");
+    document.body.classList.toggle("can-see-cost", canSeeCost);
+    renderTree();
+    recalc();
+  }
+
   function populatePresets() {
-    const sel = document.getElementById("presetSelect");
-    sel.innerHTML = '<option value="">— تركيب مخصص —</option>' + FORMULAS.map(f =>
-      `<option value="${f.Formula_ID}">${f.Name_AR} (${f.Product_Type} - ${f.Concentration_Pct}%)</option>`
-    ).join("");
+    document.getElementById("presetSelect").innerHTML = '<option value="">— تركيب مخصص —</option>' +
+      FORMULAS.map(f => `<option value="${f.Formula_ID}">${f.Name_AR} (${f.Product_Type} - ${f.Concentration_Pct}%)</option>`).join("");
+    document.getElementById("channelSelect").innerHTML =
+      CHANNELS.map(c => `<option value="${c.Channel_ID}">${c.Channel_Name}</option>`).join("");
   }
 
   function loadPresetFormula() {
-    const id = document.getElementById("presetSelect").value;
-    const f = FORMULAS.find(x => x.Formula_ID === id);
+    const f = FORMULAS.find(x => x.Formula_ID === document.getElementById("presetSelect").value);
     if (!f) return;
     document.getElementById("formulaName").value = f.Name_AR;
     document.getElementById("productType").value = f.Product_Type || "EDP";
@@ -262,57 +377,14 @@
   }
 
   function renderChannelPolicy() {
-    const id = document.getElementById("channelSelect").value;
-    const c = CHANNELS.find(x => x.Channel_ID === id) || CHANNELS[0];
+    const c = CHANNELS.find(x => x.Channel_ID === document.getElementById("channelSelect").value) || CHANNELS[0];
     document.getElementById("channelPolicy").innerHTML =
       `<strong>${c.Channel_Name}</strong> | الفاتورة: ${c.Invoice_Type} | الحد الأدنى: ${c.Min_Order_SAR} ر.س<br>الدفع: ${c.Payment_Terms} | الاستبدال: ${c.Return_Policy}`;
   }
 
-  async function verifyAdminPin(pin) {
-    if (!pin) return false;
-    if (!SCRIPT_URL) return pin === "0000";
-    try {
-      const r = await jsonp(`${SCRIPT_URL}?action=verifyPin&pin=${encodeURIComponent(pin)}`);
-      return Boolean(r && r.ok);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  async function setAdminMode(enable, pinValue = "") {
-    if (!enable) {
-      isAdmin = false;
-      adminPin = "";
-      document.body.classList.remove("is-admin");
-      document.getElementById("modeBtn").textContent = "وضع المبيعات";
-      document.getElementById("modeBtn").classList.remove("admin");
-      await loadFromSheets();
-      return;
-    }
-    if (!await verifyAdminPin(pinValue)) {
-      alert("رمز الإدارة غير صحيح");
-      return;
-    }
-    isAdmin = true;
-    adminPin = pinValue;
-    document.body.classList.add("is-admin");
-    document.getElementById("modeBtn").textContent = "وضع الإدارة (نشط)";
-    document.getElementById("modeBtn").classList.add("admin");
-    await loadFromSheets();
-  }
-
-  async function toggleMode() {
-    if (isAdmin) {
-      await setAdminMode(false);
-    } else {
-      const pin = prompt("أدخل رمز الإدارة:");
-      if (pin !== null) await setAdminMode(true, pin.trim());
-    }
-  }
-
   function applyTypeDefaults() {
+    const map = { Extrait:[100,30], EDP:[100,20], EDT:[100,10], Oil:[12,100], Mukhammariyah:[12,80], Bakhoor:[50,35] };
     const t = document.getElementById("productType").value;
-    const map = { Extrait:[100,30], EDP:[100,20], EDT:[100,10], Oil:[12,100], Mukhammariyah:[12,80] };
     if (map[t]) {
       document.getElementById("bottleSize").value = map[t][0];
       document.getElementById("concentration").value = map[t][1];
@@ -323,69 +395,90 @@
   function renderTree() {
     const q = (document.getElementById("searchMat")?.value || "").trim().toLowerCase();
     const groups = {};
-    MATERIALS
-      .filter(m => m.Category !== "المذيبات والعبوات")
-      .filter(m => !q || String(m.Name_AR || "").toLowerCase().includes(q) || String(m.Category || "").toLowerCase().includes(q))
+    MATERIALS.filter(m => m.Category !== "المذيبات والعبوات")
+      .filter(m => !q || String(m.Name_AR).toLowerCase().includes(q) || String(m.Category).toLowerCase().includes(q))
       .forEach(m => (groups[m.Category] = groups[m.Category] || []).push(m));
-    const tree = document.getElementById("catalogTree");
-    const entries = Object.entries(groups);
-    tree.innerHTML = entries.length ? entries.map(([cat, items], idx) => `
+    const canSeeCost = (currentDept === "finance" || currentDept === "admin");
+    document.getElementById("catalogTree").innerHTML = Object.entries(groups).map(([cat, items], idx) => `
       <details class="tree-group" ${q || idx < 2 ? "open" : ""}>
         <summary><span>${cat}</span><span class="mat-meta">${items.length}</span></summary>
-        ${items.map(m => `
-          <div class="mat-item">
-            <div>
-              <strong>${m.Name_AR}</strong>
-              <div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% ${isAdmin && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div>
-            </div>
-            <button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button>
-          </div>
-        `).join("")}
+        ${items.map(m => `<div class="mat-item">
+          <div><strong>${m.Name_AR}</strong><div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% ${canSeeCost && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div></div>
+          <button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button>
+        </div>`).join("")}
       </details>
-    `).join("") : `<div class="mat-meta">لا توجد نتائج.</div>`;
+    `).join("") || `<div class="mat-meta">لا توجد نتائج مطابقة.</div>`;
   }
 
   function addMat(id) { if (!FORMULA.some(x => x.id === id)) { FORMULA.push({ id, pct:10 }); recalc(); } }
   function removeMat(id) { FORMULA = FORMULA.filter(x => x.id !== id); recalc(); }
   function updatePct(id, v) { const x = FORMULA.find(i => i.id === id); if (x) x.pct = Math.max(0, Number(v) || 0); recalc(); }
 
+  function renderBars(items, colorMap = {}) {
+    return items.map(it => `
+      <div class="bar-wrap">
+        <div class="bar-label"><span>${it.label}</span><strong>${it.valueText}</strong></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, it.pct))}%; background:${colorMap[it.key] || 'var(--gold)'};"></div></div>
+      </div>
+    `).join("");
+  }
+
+  function renderQcTable() {
+    const wrap = document.getElementById("qcTableWrap");
+    if (!QC_SPECS.length) {
+      wrap.innerHTML = `<div class="mat-meta">لا توجد سجلات فحص محملة من ورقة QC_Specs بعد.</div>`;
+      return;
+    }
+    wrap.innerHTML = `<table><thead><tr><th>الرمز</th><th>النوع</th><th>التشغيلة</th><th>الكثافة</th><th>الحالة</th></tr></thead>
+      <tbody>${QC_SPECS.map(q => `<tr><td>${q.Spec_ID || ""}</td><td>${q.Product_Type || ""}</td><td>${q.Batch_No || ""}</td><td>${q.Density_Target || ""}</td><td>${q.Release_Status || ""}</td></tr>`).join("")}</tbody></table>`;
+  }
+
   function recalc() {
     const size = Math.max(1, Number(document.getElementById("bottleSize").value) || 100);
     const conc = Math.min(100, Math.max(1, Number(document.getElementById("concentration").value) || 20));
     const margin = Math.min(90, Math.max(1, Number(document.getElementById("profitMargin")?.value) || SETTINGS.defaultMargin));
     const labor = Math.max(0, Number(document.getElementById("laborCost")?.value) || SETTINGS.defaultLabor);
-    const isOilOnly = document.getElementById("productType").value === "Oil";
+    const pType = document.getElementById("productType").value;
+    const isOilOnly = pType === "Oil";
 
     const oilWeight = size * (conc / 100) * SETTINGS.oilDensity;
     const solventWeight = isOilOnly ? 0 : Math.max(0, size - oilWeight);
     const bottleCost = size <= 15 ? 8 : 14;
     const totalPct = FORMULA.reduce((s, x) => s + x.pct, 0) || 1;
-    let matCost = 0;
-    const warnings = [];
+
+    let matCost = 0; const warnings = [];
+    const noteTotals = { Top:0, Middle:0, Base:0, Fixative:0 };
+    const canSeeCost = (currentDept === "finance" || currentDept === "admin");
 
     document.getElementById("formulaBody").innerHTML = FORMULA.map(item => {
       const m = MATERIALS.find(x => x.ID === item.id);
       if (!m) return "";
-      const w = oilWeight * (item.pct / totalPct);
-      const c = w * (isAdmin ? Number(m.Cost_Per_Unit_SAR || 0) : 0);
+      const share = item.pct / totalPct;
+      const w = oilWeight * share;
+      noteTotals[m.Note_Level] = (noteTotals[m.Note_Level] || 0) + (share * 100);
+      const c = w * Number(m.Cost_Per_Unit_SAR || 0);
       matCost += c;
-      if ((w / size) * 100 > Number(m.IFRA_Max_Percent || 100)) warnings.push(`تجاوز IFRA في ${m.Name_AR}`);
+      const finalPct = (w / size) * 100;
+      if (finalPct > Number(m.IFRA_Max_Percent || 100)) {
+        warnings.push(`${m.Name_AR}: ${finalPct.toFixed(2)}% > الحد المرجعي ${m.IFRA_Max_Percent}%`);
+      }
       return `<tr>
         <td>${m.Name_AR}</td>
-        <td><input type="number" value="${item.pct}" min="0" style="width:68px;" onchange="updatePct('${m.ID}', this.value)" /></td>
+        <td><input type="number" value="${item.pct}" min="0" style="width:66px;" onchange="updatePct('${m.ID}', this.value)" /></td>
         <td>${w.toFixed(2)} غ</td>
-        <td class="admin-only-cell">${c.toFixed(2)} ر.س</td>
-        <td><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td>
+        <td class="cost-secret">${canSeeCost ? c.toFixed(2) + " ر.س" : "—"}</td>
+        <td class="no-print"><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td>
       </tr>`;
     }).join("");
 
-    const directCost = matCost + (isAdmin ? solventWeight * SETTINGS.solventCostPerG + bottleCost + labor : 0);
-    const netPrice = isAdmin
-      ? directCost / (1 - margin / 100)
-      : ((oilWeight * 10) + bottleCost + SETTINGS.defaultLabor) / (1 - SETTINGS.defaultMargin / 100);
+    const solventCost = solventWeight * SETTINGS.solventCostPerG;
+    const overheadCost = solventCost + bottleCost + labor;
+    const directCost = matCost + overheadCost;
+    const netPrice = canSeeCost ? (directCost / (1 - margin / 100)) : (((oilWeight * 10) + bottleCost + SETTINGS.defaultLabor) / (1 - SETTINGS.defaultMargin / 100));
     const vat = netPrice * (SETTINGS.vatPct / 100);
     const finalPrice = netPrice + vat;
-    lastCalc = { netPrice, vat, finalPrice, directCost };
+    const profit = netPrice - directCost;
+    lastCalc = { size, conc, oilWeight, solventWeight, matCost, overheadCost, directCost, netPrice, vat, finalPrice, profit };
 
     document.getElementById("oilWeightLbl").textContent = `${oilWeight.toFixed(2)} غ`;
     document.getElementById("solventWeightLbl").textContent = `${solventWeight.toFixed(2)} غ`;
@@ -393,67 +486,87 @@
     document.getElementById("netPriceLbl").textContent = `${netPrice.toFixed(2)} ر.س`;
     document.getElementById("vatLbl").textContent = `${vat.toFixed(2)} ر.س`;
     document.getElementById("finalPriceLbl").textContent = `${finalPrice.toFixed(2)} ر.س`;
+
     document.getElementById("ifraAlert").innerHTML = warnings.length
-      ? `<div class="alert err">${warnings.join(" | ")}</div>`
-      : `<div class="alert ok">النسب مطابقة لحدود الأمان المرجعية.</div>`;
+      ? `<div class="alert err">تنبيه فني (IFRA): ${warnings.join(" | ")}</div>`
+      : `<div class="alert ok">جميع النسب ضمن الحدود المرجعية المسجلة.</div>`;
+
+    const noteBars = renderBars([
+      { key:"Top", label:"الافتتاحية (Top)", pct:noteTotals.Top, valueText:`${noteTotals.Top.toFixed(1)}%` },
+      { key:"Middle", label:"القلب (Middle)", pct:noteTotals.Middle, valueText:`${noteTotals.Middle.toFixed(1)}%` },
+      { key:"Base", label:"القاعدة (Base)", pct:noteTotals.Base, valueText:`${noteTotals.Base.toFixed(1)}%` },
+      { key:"Fixative", label:"المثبتات (Fixative)", pct:noteTotals.Fixative, valueText:`${noteTotals.Fixative.toFixed(1)}%` }
+    ], { Top:"#2e90fa", Middle:"#f79009", Base:"#7a5af8", Fixative:"#12b76a" });
+    document.getElementById("notesChart").innerHTML = noteBars;
+    document.getElementById("techNotesChart").innerHTML = noteBars;
+
+    document.getElementById("techChecks").innerHTML = warnings.length
+      ? `<div class="alert err">يتطلب مراجعة فنية / COA: ${warnings.join(" | ")}</div>`
+      : `<div class="alert ok">جاهز لإصدار شهادة المطابقة الفنية (IFRA / GSO / SFDA).</div>`;
+
+    document.getElementById("finMatCost").textContent = `${matCost.toFixed(2)} ر.س`;
+    document.getElementById("finOverheadCost").textContent = `${overheadCost.toFixed(2)} ر.س`;
+    document.getElementById("finProfit").textContent = `${profit.toFixed(2)} ر.س`;
+    document.getElementById("finMarginPct").textContent = `${netPrice ? ((profit / netPrice) * 100).toFixed(1) : 0}%`;
+    document.getElementById("financeChart").innerHTML = renderBars([
+      { key:"m", label:"المواد الخام", pct: finalPrice ? (matCost/finalPrice)*100 : 0, valueText:`${matCost.toFixed(2)} ر.س` },
+      { key:"o", label:"المذيب والعبوة والعمالة", pct: finalPrice ? (overheadCost/finalPrice)*100 : 0, valueText:`${overheadCost.toFixed(2)} ر.س` },
+      { key:"p", label:"صافي الربح", pct: finalPrice ? (profit/finalPrice)*100 : 0, valueText:`${profit.toFixed(2)} ر.س` },
+      { key:"v", label:"ضريبة 15%", pct: finalPrice ? (vat/finalPrice)*100 : 0, valueText:`${vat.toFixed(2)} ر.س` }
+    ], { m:"#1f1d1a", o:"#6c655c", p:"#067647", v:"#d97706" });
+
+    document.getElementById("prodOrderCard").innerHTML = `
+      <div class="alert info"><strong>أمر تشغيل:</strong> ${document.getElementById("formulaName").value} | النوع: ${pType} | الحجم: ${size} مل | التركيز: ${conc}%</div>
+      <table><thead><tr><th>المادة</th><th>الوزن الصافي (غ)</th></tr></thead>
+      <tbody>${FORMULA.map(i => { const m = MATERIALS.find(x => x.ID === i.id); return m ? `<tr><td>${m.Name_AR}</td><td>${(oilWeight*(i.pct/totalPct)).toFixed(2)} غ</td></tr>` : ""; }).join("")}
+      <tr><td><strong>المذيب / الكحول</strong></td><td><strong>${solventWeight.toFixed(2)} غ</strong></td></tr></tbody></table>`;
+
+    const lowItems = MATERIALS.filter(m => Number(m.Stock_Qty || 0) < 300);
+    document.getElementById("procTableWrap").innerHTML = `<table><thead><tr><th>الرمز</th><th>المادة</th><th>الرصيد</th><th>الحالة</th></tr></thead>
+      <tbody>${MATERIALS.map(m => `<tr><td>${m.ID}</td><td>${m.Name_AR}</td><td>${m.Stock_Qty ?? "—"}</td><td>${Number(m.Stock_Qty || 0) < 300 ? '<span style="color:#b42318;font-weight:700;">اطلب توريد</span>' : 'متوفر'}</td></tr>`).join("")}</tbody></table>`;
+
+    document.getElementById("admMatCount").textContent = MATERIALS.length;
+    document.getElementById("admFormCount").textContent = FORMULAS.length;
+    document.getElementById("admLowStock").textContent = lowItems.length;
+    document.getElementById("admFinalPrice").textContent = `${finalPrice.toFixed(2)} ر.س`;
+    renderQcTable();
   }
 
   async function submitOrder() {
-    if (!document.getElementById("acceptTerms").checked) {
-      return alert("يرجى الموافقة على اشتراطات السلامة والتعاقد أولاً.");
-    }
-    const chId = document.getElementById("channelSelect").value;
-    const ch = CHANNELS.find(x => x.Channel_ID === chId) || CHANNELS[0];
-    if (lastCalc.finalPrice < Number(ch.Min_Order_SAR || 0)) {
-      return alert(`الحد الأدنى للطلب في قناة ${ch.Channel_Name} هو ${ch.Min_Order_SAR} ر.س`);
-    }
-    const name = document.getElementById("formulaName").value.trim() || "عطر مخصص";
+    if (!document.getElementById("acceptTerms").checked) return alert("يرجى الموافقة على الاشتراطات أولاً.");
+    const ch = CHANNELS.find(x => x.Channel_ID === document.getElementById("channelSelect").value) || CHANNELS[0];
+    if (lastCalc.finalPrice < Number(ch.Min_Order_SAR || 0)) return alert(`الحد الأدنى لهذه القناة ${ch.Min_Order_SAR} ر.س`);
+    const summary = `${document.getElementById("formulaName").value} | ${ch.Channel_Name} | ${lastCalc.size} مل (${lastCalc.conc}%)`;
     const cust = document.getElementById("customerName").value.trim() || "عميل";
     const phone = document.getElementById("customerPhone").value.trim();
-    const summary = `${name} | ${ch.Channel_Name} | ${document.getElementById("bottleSize").value} مل`;
-
     if (SCRIPT_URL) {
-      try {
-        await jsonp(`${SCRIPT_URL}?action=saveOrder&customerName=${encodeURIComponent(cust)}&customerPhone=${encodeURIComponent(phone)}&formulaSummary=${encodeURIComponent(summary)}&totalPrice=${lastCalc.finalPrice.toFixed(2)}`);
-      } catch (e) {}
+      try { await jsonp(`${SCRIPT_URL}?action=saveOrder&customerName=${encodeURIComponent(cust)}&customerPhone=${encodeURIComponent(phone)}&formulaSummary=${encodeURIComponent(summary)}&totalPrice=${lastCalc.finalPrice.toFixed(2)}`); } catch (e) {}
     }
-    const msg = `طلب جديد:%0Aالعميل: ${encodeURIComponent(cust)}%0Aالمنتج: ${encodeURIComponent(summary)}%0Aالإجمالي: ${lastCalc.finalPrice.toFixed(2)} ر.س`;
-    window.open(`https://wa.me/${SETTINGS.whatsapp}?text=${msg}`, "_blank");
+    window.open(`https://wa.me/${SETTINGS.whatsapp}?text=${encodeURIComponent(`طلب جديد:\nالعميل: ${cust}\nالمنتج: ${summary}\nالإجمالي: ${lastCalc.finalPrice.toFixed(2)} ر.س`)}`, "_blank");
   }
 
   async function loadFromSheets() {
     if (!SCRIPT_URL) return;
     try {
-      const [settingsRes, matsRes, formsRes, chRes, qcRes, stRes] = await Promise.all([
+      const [sRes, mRes, fRes, cRes, qRes] = await Promise.all([
         jsonp(`${SCRIPT_URL}?action=settings`),
-        jsonp(`${SCRIPT_URL}?action=catalog${isAdmin && adminPin ? `&pin=${encodeURIComponent(adminPin)}` : ""}`),
+        jsonp(`${SCRIPT_URL}?action=catalog${activePin ? `&pin=${encodeURIComponent(activePin)}` : ""}`),
         jsonp(`${SCRIPT_URL}?action=formulas`),
         jsonp(`${SCRIPT_URL}?action=channels`),
-        isAdmin ? jsonp(`${SCRIPT_URL}?action=qc&pin=${encodeURIComponent(adminPin)}`) : Promise.resolve([]),
-        isAdmin ? jsonp(`${SCRIPT_URL}?action=storage&pin=${encodeURIComponent(adminPin)}`) : Promise.resolve([])
+        jsonp(`${SCRIPT_URL}?action=qc`)
       ]);
-      if (settingsRes?.VAT_Pct) SETTINGS.vatPct = Number(settingsRes.VAT_Pct);
-      if (settingsRes?.Oil_Density) SETTINGS.oilDensity = Number(settingsRes.Oil_Density);
-      if (settingsRes?.Default_Labor_Cost) SETTINGS.defaultLabor = Number(settingsRes.Default_Labor_Cost);
-      if (settingsRes?.WhatsApp_Number) SETTINGS.whatsapp = String(settingsRes.WhatsApp_Number);
-      if (Array.isArray(matsRes) && matsRes.length) {
-        MATERIALS = matsRes.map(m => {
-          const c = { ...m };
-          if (!isAdmin) delete c.Cost_Per_Unit_SAR;
-          return c;
-        });
+      if (sRes?.VAT_Pct) SETTINGS.vatPct = Number(sRes.VAT_Pct);
+      if (sRes?.Oil_Density) SETTINGS.oilDensity = Number(sRes.Oil_Density);
+      if (sRes?.WhatsApp_Number) SETTINGS.whatsapp = String(sRes.WhatsApp_Number);
+      if (Array.isArray(mRes) && mRes.length) {
+        MATERIALS = mRes;
         document.getElementById("syncStatus").textContent = `متصل بـ Sheets (${MATERIALS.length} صنف)`;
       }
-      if (Array.isArray(formsRes) && formsRes.length) { FORMULAS = formsRes; populatePresets(); }
-      if (Array.isArray(chRes) && chRes.length) { CHANNELS = chRes; renderChannelPolicy(); }
-      if (isAdmin && Array.isArray(qcRes) && qcRes.length) {
-        document.getElementById("qcSummary").innerHTML = "<strong>ضبط الجودة:</strong><br>" +
-          qcRes.map(q => `• ${q.Product_Type} (${q.Batch_No}): ${q.Release_Status} — ${q.Allergen_COA_Ref}`).join("<br>");
-      }
-      if (isAdmin && Array.isArray(stRes) && stRes.length) {
-        document.getElementById("storageSummary").innerHTML = "<strong>التخزين:</strong><br>" +
-          stRes.map(s => `• ${s.Zone}: ${s.Temp_Range_C}°م | رطوبة ≤ ${s.Humidity_Max_Pct}% | ${s.Rotation_Method}`).join("<br>");
-      }
+      if (Array.isArray(fRes) && fRes.length) FORMULAS = fRes;
+      if (Array.isArray(cRes) && cRes.length) CHANNELS = cRes;
+      if (Array.isArray(qRes) && qRes.length) QC_SPECS = qRes;
+      populatePresets();
+      renderChannelPolicy();
     } catch (e) {
       document.getElementById("syncStatus").textContent = "الوضع المحلي";
     }
@@ -467,10 +580,8 @@
     renderTree();
     recalc();
     await loadFromSheets();
-    if (new URLSearchParams(location.search).get("mode") === "admin") {
-      const pin = prompt("أدخل رمز الإدارة:");
-      if (pin) await setAdminMode(true, pin.trim());
-    }
+    const mode = new URLSearchParams(location.search).get("mode");
+    if (mode && DEPT_NAMES[mode] && mode !== "sales") switchDept(mode);
   }
   init();
 </script>
