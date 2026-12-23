@@ -1,10 +1,10 @@
 {
   "name": "مختبر العطور والطيب",
   "short_name": "مختبر العطور",
-  "description": "حاسبة تركيب العطور والأدهان والمسك والعنبر والبخور مع ربط مباشر بـ Google Sheets",
+  "description": "منظومة متكاملة لصناعة العطور والأدهان والمسك والعنبر والبخور مع ربط مباشر بـ Google Sheets",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f6f4f0",
+  "background_color": "#f5f3ee",
   "theme_color": "#1f1d1a",
   "dir": "rtl",
   "lang": "ar",
