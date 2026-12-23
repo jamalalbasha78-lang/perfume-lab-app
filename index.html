@@ -37,6 +37,7 @@
     main { max-width: 1260px; margin: 16px auto; padding: 0 14px 40px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
     .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .admin-jump-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 12px 0; }
     @media (max-width: 880px) { .grid-2, .grid-form { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
     h2 { margin: 0 0 10px; font-size: 0.98rem; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
@@ -81,9 +82,10 @@
 
 <header>
   <h1>منظومة شركة العطور والطيب — من المنتج إلى المستهلك</h1>
-  <div style="display:flex; gap:10px; align-items:center; font-size:0.8rem;">
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:0.8rem;">
     <span id="syncStatus" style="color:#d8d0c4;">الوضع المحلي</span>
     <span id="activeDeptLabel" style="background:#a67c37; color:#1f1d1a; padding:3px 9px; border-radius:6px; font-weight:700;">المبيعات</span>
+    <button id="lockSessionBtn" class="dept-btn no-print" style="display:none;" onclick="lockAllSessions()">إقفال الجلسة</button>
   </div>
 </header>
 
@@ -219,6 +221,8 @@
     <div class="card">
       <h2>أمر تشغيل الإنتاج والمختبر (بدون أسعار)</h2>
       <div id="prodOrderCard"></div>
+      <h3 style="margin-top:14px;">اشتراطات التخزين والتعتيق (Storage_Rules)</h3>
+      <div id="storageTableWrap"></div>
       <button class="btn secondary no-print" style="margin-top:10px;" onclick="window.print()">طباعة أمر التشغيل</button>
     </div>
   </section>
@@ -234,15 +238,24 @@
   <!-- 6. الإدارة العامة -->
   <section id="panel-admin" class="dept-panel">
     <div class="card">
-      <h2>لوحة الإدارة العامة ومؤشرات الأداء</h2>
+      <h2>لوحة الإدارة العامة — صلاحيات كاملة لفتح جميع الأقسام</h2>
+      <div class="alert ok" id="adminStatusBanner">تم التحقق من صلاحية الإدارة العامة: يمكنك فتح جميع الأقسام مباشرة دون إعادة إدخال الرمز.</div>
+      <div class="admin-jump-grid no-print">
+        <button class="btn" onclick="openDeptFromAdmin('sales')">فتح نافذة المبيعات</button>
+        <button class="btn" onclick="openDeptFromAdmin('technical')">فتح الفنية والجودة</button>
+        <button class="btn" onclick="openDeptFromAdmin('finance')">فتح المالية والتكاليف</button>
+        <button class="btn" onclick="openDeptFromAdmin('production')">فتح الإنتاج والمختبر</button>
+        <button class="btn" onclick="openDeptFromAdmin('procurement')">فتح المشتريات والمخزون</button>
+        <button class="btn secondary" onclick="openDeptFromAdmin('guide')">فتح الدليل والأكواد</button>
+      </div>
       <div class="kpi-row">
         <div class="kpi"><span>إجمالي الأصناف النشطة</span><strong id="admMatCount">0</strong></div>
         <div class="kpi"><span>قوالب التركيبات</span><strong id="admFormCount">0</strong></div>
         <div class="kpi"><span>أصناف قرب النفاد (&lt;300)</span><strong id="admLowStock">0</strong></div>
         <div class="kpi"><span>سعر الوحدة الحالي</span><strong id="admFinalPrice">0.00 ر.س</strong></div>
       </div>
-      <h3>ملخص الإدارات</h3>
-      <div class="alert ok">جميع البيانات متزامنة مع Google Sheets، وتُدار الصلاحيات عبر رمز PIN لكل قسم في ورقة <strong>Settings</strong>.</div>
+      <h3>الاشتراطات النظامية والتعاقدية (Compliance_Terms)</h3>
+      <div id="complianceTableWrap"></div>
     </div>
   </section>
 
@@ -310,10 +323,13 @@
   ];
 
   let QC_SPECS = [];
+  let STORAGE_RULES = [];
+  let COMPLIANCE_TERMS = [];
 
   let FORMULA = [{ id:"MAT-001", pct:50 }, { id:"MAT-005", pct:30 }, { id:"MAT-009", pct:20 }];
   let currentDept = "sales";
   let authDepts = { sales: true, guide: true };
+  let hasFullAdminAccess = false;
   let activePin = "";
   let lastCalc = {};
 
@@ -338,24 +354,53 @@
     } catch (e) { return false; }
   }
 
-  async function switchDept(dept) {
-    if (!authDepts[dept]) {
-      const pin = prompt(`أدخل رمز الدخول لقسم (${DEPT_NAMES[dept]}):`);
-      if (pin === null) return;
-      if (!await verifyPin(dept, pin.trim())) return alert("رمز الدخول غير صحيح.");
-      authDepts[dept] = true;
-      activePin = pin.trim();
-      await loadFromSheets();
-    }
+  function applyDeptView(dept) {
     currentDept = dept;
     document.querySelectorAll(".dept-btn").forEach(b => b.classList.toggle("active", b.dataset.dept === dept));
     document.querySelectorAll(".dept-panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + dept));
     document.getElementById("activeDeptLabel").textContent = DEPT_NAMES[dept];
+    document.getElementById("lockSessionBtn").style.display = (hasFullAdminAccess || Object.keys(authDepts).length > 2) ? "inline-block" : "none";
 
-    const canSeeCost = (dept === "finance" || dept === "admin");
+    const canSeeCost = hasFullAdminAccess || authDepts.finance || (dept === "finance" && authDepts.finance) || (dept === "admin" && hasFullAdminAccess);
     document.body.classList.toggle("can-see-cost", canSeeCost);
     renderTree();
     recalc();
+  }
+
+  async function switchDept(dept) {
+    if (hasFullAdminAccess || authDepts[dept]) {
+      applyDeptView(dept);
+      return;
+    }
+    const pin = prompt(`أدخل رمز الدخول لقسم (${DEPT_NAMES[dept]}):`);
+    if (pin === null) return;
+    const cleanPin = pin.trim();
+    if (!await verifyPin(dept, cleanPin)) return alert("رمز الدخول غير صحيح.");
+
+    authDepts[dept] = true;
+    activePin = cleanPin;
+    if (dept === "admin") {
+      hasFullAdminAccess = true;
+      authDepts = { sales: true, technical: true, finance: true, production: true, procurement: true, admin: true, guide: true };
+    }
+    await loadFromSheets();
+    applyDeptView(dept);
+  }
+
+  async function openDeptFromAdmin(dept) {
+    if (!hasFullAdminAccess) {
+      await switchDept("admin");
+      if (!hasFullAdminAccess) return;
+    }
+    applyDeptView(dept);
+  }
+
+  async function lockAllSessions() {
+    hasFullAdminAccess = false;
+    activePin = "";
+    authDepts = { sales: true, guide: true };
+    await loadFromSheets();
+    applyDeptView("sales");
   }
 
   function populatePresets() {
@@ -398,7 +443,7 @@
     MATERIALS.filter(m => m.Category !== "المذيبات والعبوات")
       .filter(m => !q || String(m.Name_AR).toLowerCase().includes(q) || String(m.Category).toLowerCase().includes(q))
       .forEach(m => (groups[m.Category] = groups[m.Category] || []).push(m));
-    const canSeeCost = (currentDept === "finance" || currentDept === "admin");
+    const canSeeCost = hasFullAdminAccess || authDepts.finance;
     document.getElementById("catalogTree").innerHTML = Object.entries(groups).map(([cat, items], idx) => `
       <details class="tree-group" ${q || idx < 2 ? "open" : ""}>
         <summary><span>${cat}</span><span class="mat-meta">${items.length}</span></summary>
@@ -423,14 +468,18 @@
     `).join("");
   }
 
-  function renderQcTable() {
-    const wrap = document.getElementById("qcTableWrap");
-    if (!QC_SPECS.length) {
-      wrap.innerHTML = `<div class="mat-meta">لا توجد سجلات فحص محملة من ورقة QC_Specs بعد.</div>`;
-      return;
-    }
-    wrap.innerHTML = `<table><thead><tr><th>الرمز</th><th>النوع</th><th>التشغيلة</th><th>الكثافة</th><th>الحالة</th></tr></thead>
-      <tbody>${QC_SPECS.map(q => `<tr><td>${q.Spec_ID || ""}</td><td>${q.Product_Type || ""}</td><td>${q.Batch_No || ""}</td><td>${q.Density_Target || ""}</td><td>${q.Release_Status || ""}</td></tr>`).join("")}</tbody></table>`;
+  function renderGovernanceTables() {
+    document.getElementById("qcTableWrap").innerHTML = QC_SPECS.length
+      ? `<table><thead><tr><th>الرمز</th><th>النوع</th><th>التشغيلة</th><th>الكثافة</th><th>الحالة</th></tr></thead><tbody>${QC_SPECS.map(q => `<tr><td>${q.Spec_ID||""}</td><td>${q.Product_Type||""}</td><td>${q.Batch_No||""}</td><td>${q.Density_Target||""}</td><td>${q.Release_Status||""}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="mat-meta">لا توجد سجلات فحص محملة من QC_Specs بعد.</div>`;
+
+    document.getElementById("storageTableWrap").innerHTML = STORAGE_RULES.length
+      ? `<table><thead><tr><th>المنطقة</th><th>الحرارة</th><th>الرطوبة</th><th>التدوير</th></tr></thead><tbody>${STORAGE_RULES.map(s => `<tr><td>${s.Zone||""}</td><td>${s.Temp_Range_C||""}°م</td><td>≤ ${s.Humidity_Max_Pct||""}%</td><td>${s.Rotation_Method||""}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="mat-meta">لا توجد قواعد تخزين محملة من Storage_Rules بعد.</div>`;
+
+    document.getElementById("complianceTableWrap").innerHTML = COMPLIANCE_TERMS.length
+      ? `<table><thead><tr><th>المجال</th><th>البند</th><th>المتطلب</th></tr></thead><tbody>${COMPLIANCE_TERMS.map(c => `<tr><td>${c.Domain||""}</td><td>${c.Clause_Title||""}</td><td>${c.Requirement_Summary||""}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="mat-meta">لا توجد بنود امتثال محملة من Compliance_Terms بعد.</div>`;
   }
 
   function recalc() {
@@ -448,7 +497,7 @@
 
     let matCost = 0; const warnings = [];
     const noteTotals = { Top:0, Middle:0, Base:0, Fixative:0 };
-    const canSeeCost = (currentDept === "finance" || currentDept === "admin");
+    const canSeeCost = hasFullAdminAccess || authDepts.finance;
 
     document.getElementById("formulaBody").innerHTML = FORMULA.map(item => {
       const m = MATERIALS.find(x => x.ID === item.id);
@@ -529,7 +578,7 @@
     document.getElementById("admFormCount").textContent = FORMULAS.length;
     document.getElementById("admLowStock").textContent = lowItems.length;
     document.getElementById("admFinalPrice").textContent = `${finalPrice.toFixed(2)} ر.س`;
-    renderQcTable();
+    renderGovernanceTables();
   }
 
   async function submitOrder() {
@@ -548,12 +597,14 @@
   async function loadFromSheets() {
     if (!SCRIPT_URL) return;
     try {
-      const [sRes, mRes, fRes, cRes, qRes] = await Promise.all([
+      const [sRes, mRes, fRes, cRes, qRes, stRes, cpRes] = await Promise.all([
         jsonp(`${SCRIPT_URL}?action=settings`),
         jsonp(`${SCRIPT_URL}?action=catalog${activePin ? `&pin=${encodeURIComponent(activePin)}` : ""}`),
         jsonp(`${SCRIPT_URL}?action=formulas`),
         jsonp(`${SCRIPT_URL}?action=channels`),
-        jsonp(`${SCRIPT_URL}?action=qc`)
+        jsonp(`${SCRIPT_URL}?action=qc`),
+        jsonp(`${SCRIPT_URL}?action=storage`),
+        jsonp(`${SCRIPT_URL}?action=compliance`)
       ]);
       if (sRes?.VAT_Pct) SETTINGS.vatPct = Number(sRes.VAT_Pct);
       if (sRes?.Oil_Density) SETTINGS.oilDensity = Number(sRes.Oil_Density);
@@ -565,6 +616,8 @@
       if (Array.isArray(fRes) && fRes.length) FORMULAS = fRes;
       if (Array.isArray(cRes) && cRes.length) CHANNELS = cRes;
       if (Array.isArray(qRes) && qRes.length) QC_SPECS = qRes;
+      if (Array.isArray(stRes) && stRes.length) STORAGE_RULES = stRes;
+      if (Array.isArray(cpRes) && cpRes.length) COMPLIANCE_TERMS = cpRes;
       populatePresets();
       renderChannelPolicy();
     } catch (e) {
@@ -581,7 +634,7 @@
     recalc();
     await loadFromSheets();
     const mode = new URLSearchParams(location.search).get("mode");
-    if (mode && DEPT_NAMES[mode] && mode !== "sales") switchDept(mode);
+    if (mode && DEPT_NAMES[mode] && mode !== "sales") await switchDept(mode);
   }
   init();
 </script>
