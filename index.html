@@ -83,78 +83,22 @@
     .print-only-header { display: none; }
 
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
-      }
-      header, .dept-nav, .no-print {
-        display: none !important;
-      }
+      @page { size: A4 portrait; margin: 10mm; }
+      header, .dept-nav, .no-print { display: none !important; }
       .print-only-header {
-        display: block !important;
-        border: 1.5px solid #a67c37;
-        background: #fcfbf9;
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin-bottom: 12px;
-        break-inside: avoid;
-        page-break-inside: avoid;
+        display: block !important; border: 1.5px solid #a67c37; background: #fcfbf9;
+        border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+        break-inside: avoid; page-break-inside: avoid;
       }
-      .print-title-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        border-bottom: 1px solid #e5ded2;
-        padding-bottom: 6px;
-        margin-bottom: 8px;
-      }
-      .print-badge {
-        background: #f5efe3;
-        border: 1px solid #d5c19c;
-        color: #1f1d1a;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.78rem;
-        font-weight: 700;
-      }
-      .print-meta-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px 14px;
-        font-size: 0.82rem;
-      }
-      html, body {
-        background: #ffffff !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      main {
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .grid-2, .grid-form, .grid-3 {
-        display: block !important;
-      }
-      .card {
-        box-shadow: none !important;
-        border: 1px solid #d5c19c !important;
-        break-inside: avoid;
-        page-break-inside: avoid;
-        margin-bottom: 10px !important;
-        padding: 12px !important;
-      }
-      .totals, .tot-row.final, table, tr {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-      .totals {
-        overflow: visible !important;
-      }
+      .print-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #e5ded2; padding-bottom: 6px; margin-bottom: 8px; }
+      .print-badge { background: #f5efe3; border: 1px solid #d5c19c; color: #1f1d1a; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; }
+      .print-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 0.82rem; }
+      html, body { background: #ffffff !important; width: 100% !important; height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+      main { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .grid-2, .grid-form, .grid-3 { display: block !important; }
+      .card { box-shadow: none !important; border: 1px solid #d5c19c !important; break-inside: avoid; page-break-inside: avoid; margin-bottom: 10px !important; padding: 12px !important; }
+      .totals, .tot-row.final, table, tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+      .totals { overflow: visible !important; }
     }
   </style>
 </head>
@@ -388,6 +332,27 @@
       </div>
 
       <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>إدارة بيانات Google Sheets مباشرة (قراءة / إضافة / تعديل / حذف)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <select id="adminSheetSelect" style="max-width:260px;">
+            <option value="Raw_Materials">المواد الخام (Raw_Materials)</option>
+            <option value="Formulas_Catalog">قوالب التركيبات (Formulas_Catalog)</option>
+            <option value="Sales_Channels">قنوات البيع (Sales_Channels)</option>
+            <option value="QC_Specs">مواصفات الجودة (QC_Specs)</option>
+            <option value="Storage_Rules">اشتراطات التخزين (Storage_Rules)</option>
+            <option value="Compliance_Terms">الامتثال والتعاقد (Compliance_Terms)</option>
+            <option value="Settings">الإعدادات العامة (Settings)</option>
+            <option value="Orders">الطلبات (Orders)</option>
+            <option value="Users_Log">المستخدمون (Users_Log)</option>
+          </select>
+          <button class="btn" onclick="adminLoadSheet()">فتح الورقة</button>
+          <button class="btn secondary" onclick="adminToggleAddForm()">+ إضافة صف جديد</button>
+        </div>
+        <div id="adminAddRowBox" style="display:none; margin-bottom:10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff;"></div>
+        <div id="adminSheetWrap" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
         <h3>روابط الأقسام الجاهزة للمشاركة</h3>
         <div id="deptLinksBox"></div>
       </div>
@@ -441,7 +406,7 @@
 
 <script>
   // ضع رابط نشر Google Apps Script (Web App /exec) هنا
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNgQtpADsAi9-0ER7sXF0xpQ1jOkpp1DQYPNcYkAWOWIP23Jug5hD6vXaGgOocNMLXdg/exec";
+  const SCRIPT_URL = "";
 
   const SETTINGS = { vatPct: 15, oilDensity: 0.92, whatsapp: "966500000000" };
   const DEPT_NAMES = {
@@ -449,13 +414,11 @@
     production:"الإنتاج والمختبر", procurement:"المشتريات والمخزون", admin:"الإدارة العامة", guide:"الشجرة والدليل"
   };
 
-  let MATERIALS = [];
-  let FORMULAS = [];
-  let CHANNELS = [];
-  let QC_SPECS = [], STORAGE_RULES = [], COMPLIANCE_TERMS = [];
+  let MATERIALS = [], FORMULAS = [], CHANNELS = [], QC_SPECS = [], STORAGE_RULES = [], COMPLIANCE_TERMS = [];
   let FORMULA = [{ id:"MAT-001", pct:50 }, { id:"MAT-005", pct:30 }, { id:"MAT-009", pct:20 }];
   let currentDept = "sales", authDepts = { sales:true, guide:true }, hasFullAdminAccess = false;
   let sessionToken = "", sessionRole = "sales", currentUserName = "", lastCalc = {};
+  let ADMIN_SHEET_HEADERS = [], ADMIN_CURRENT_SHEET = "Raw_Materials";
   const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("perfume_lab_sync") : null;
 
   function jsonp(url) {
@@ -514,6 +477,7 @@
     if (dept === "admin" && hasFullAdminAccess) {
       renderDeptLinks();
       loadUsersForAdmin();
+      adminLoadSheet();
     }
     sendHeartbeat("فتح القسم");
   }
@@ -547,6 +511,78 @@
     applyDeptView("sales");
   }
 
+  async function adminLoadSheet() {
+    const wrap = document.getElementById("adminSheetWrap");
+    if (!hasFullAdminAccess || !sessionToken) {
+      wrap.innerHTML = `<div class="alert warn">يتطلب تسجيل الدخول بصلاحية الإدارة العامة.</div>`;
+      return;
+    }
+    ADMIN_CURRENT_SHEET = document.getElementById("adminSheetSelect").value;
+    wrap.innerHTML = `<div class="mat-meta">جاري قراءة البيانات من ${ADMIN_CURRENT_SHEET}...</div>`;
+
+    const res = await postApi({ action: "adminReadSheet", sheetName: ADMIN_CURRENT_SHEET });
+    if (!res || !res.ok) {
+      wrap.innerHTML = `<div class="alert err">تعذر قراءة الورقة (${res?.error || "خطأ اتصال"}).</div>`;
+      return;
+    }
+    ADMIN_SHEET_HEADERS = res.headers || [];
+    const rows = res.rows || [];
+    if (!ADMIN_SHEET_HEADERS.length) { wrap.innerHTML = `<div class="mat-meta">الورقة فارغة.</div>`; return; }
+
+    wrap.innerHTML = `<table>
+      <thead><tr>${ADMIN_SHEET_HEADERS.map(h => `<th>${h}</th>`).join("")}<th>إجراءات</th></tr></thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr id="admRow_${r.rowIndex}">
+            ${ADMIN_SHEET_HEADERS.map((h, ci) => `<td><input data-col="${h}" value="${String(r.data[ci] ?? "").replace(/"/g, "&quot;")}" style="min-width:110px; padding:4px 6px; font-size:0.78rem;" /></td>`).join("")}
+            <td style="white-space:nowrap;">
+              <button class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="adminSaveRow(${r.rowIndex})">حفظ</button>
+              <button class="btn danger" style="padding:4px 8px; font-size:0.75rem;" onclick="adminDeleteRow(${r.rowIndex})">حذف</button>
+            </td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  function adminToggleAddForm() {
+    const box = document.getElementById("adminAddRowBox");
+    if (box.style.display === "block") { box.style.display = "none"; return; }
+    if (!ADMIN_SHEET_HEADERS.length) return alert("اضغط (فتح الورقة) أولاً لتحميل الأعمدة.");
+    box.innerHTML = `<div class="grid-3">${ADMIN_SHEET_HEADERS.map(h => `<div><label>${h}</label><input id="newCol_${h}" /></div>`).join("")}</div>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <button class="btn" onclick="adminSubmitNewRow()">إضافة وحفظ في Google Sheets</button>
+        <button class="btn secondary" onclick="document.getElementById('adminAddRowBox').style.display='none'">إلغاء</button>
+      </div>`;
+    box.style.display = "block";
+  }
+
+  async function adminSubmitNewRow() {
+    const rowObj = {};
+    ADMIN_SHEET_HEADERS.forEach(h => { rowObj[h] = document.getElementById("newCol_" + h)?.value ?? ""; });
+    const res = await postApi({ action: "adminAddRow", sheetName: ADMIN_CURRENT_SHEET, rowObj });
+    if (res?.ok) {
+      document.getElementById("adminAddRowBox").style.display = "none";
+      await adminLoadSheet();
+      await loadFromSheets();
+    } else alert("تعذر إضافة الصف.");
+  }
+
+  async function adminSaveRow(rowIndex) {
+    const tr = document.getElementById("admRow_" + rowIndex);
+    const rowObj = {};
+    tr.querySelectorAll("input[data-col]").forEach(inp => { rowObj[inp.dataset.col] = inp.value; });
+    const res = await postApi({ action: "adminUpdateRow", sheetName: ADMIN_CURRENT_SHEET, rowIndex, rowObj });
+    if (res?.ok) { alert("تم حفظ التعديل في Google Sheets."); await loadFromSheets(); }
+    else alert("تعذر حفظ التعديل.");
+  }
+
+  async function adminDeleteRow(rowIndex) {
+    if (!confirm("هل أنت متأكد من حذف هذا الصف نهائياً من Google Sheets؟")) return;
+    const res = await postApi({ action: "adminDeleteRow", sheetName: ADMIN_CURRENT_SHEET, rowIndex });
+    if (res?.ok) { await adminLoadSheet(); await loadFromSheets(); }
+    else alert("تعذر حذف الصف.");
+  }
+
   function renderDeptLinks() {
     const base = `${location.origin}${location.pathname}`;
     const depts = [["sales","المبيعات"],["technical","الإدارة الفنية والجودة"],["finance","الإدارة المالية"],["production","الإنتاج والمختبر"],["procurement","المشتريات والمخزون"],["admin","الإدارة العامة"]];
@@ -561,20 +597,12 @@
     if (!name || !email) return alert("يرجى إدخال الاسم والبريد الإلكتروني.");
     if (!SCRIPT_URL) return alert("يرجى ربط SCRIPT_URL لحفظ طلبات المستخدمين.");
     const res = await postApi({ action: "requestUser", name, email, dept });
-    if (res?.ok) {
-      alert("تم تسجيل الطلب وبانتظار موافقة الإدارة العامة.");
-      document.getElementById("reqUserName").value = "";
-      document.getElementById("reqUserEmail").value = "";
-      loadUsersForAdmin();
-    }
+    if (res?.ok) { alert("تم تسجيل الطلب وبانتظار موافقة الإدارة العامة."); document.getElementById("reqUserName").value = ""; document.getElementById("reqUserEmail").value = ""; loadUsersForAdmin(); }
   }
 
   async function loadUsersForAdmin() {
     const wrap = document.getElementById("usersTableWrap");
-    if (!SCRIPT_URL || !hasFullAdminAccess || !sessionToken) {
-      wrap.innerHTML = "يتطلب الاتصال بـ Google Sheets وجلسة الإدارة العامة.";
-      return;
-    }
+    if (!SCRIPT_URL || !hasFullAdminAccess || !sessionToken) { wrap.innerHTML = "يتطلب الاتصال بـ Google Sheets وجلسة الإدارة العامة."; return; }
     const users = await jsonp(`${SCRIPT_URL}?action=listUsers&token=${encodeURIComponent(sessionToken)}`);
     if (!Array.isArray(users) || !users.length) { wrap.innerHTML = "لا توجد طلبات مستخدمين مسجلة بعد."; return; }
     wrap.innerHTML = `<table><thead><tr><th>الاسم</th><th>البريد</th><th>القسم</th><th>الحالة</th><th>آخر مزامنة</th><th>النشاط</th><th>إجراء</th></tr></thead><tbody>${users.map(u => `<tr><td>${u.Full_Name||""}</td><td>${u.Email||""}</td><td>${DEPT_NAMES[u.Department]||u.Department||""}</td><td>${u.Status||""}</td><td>${u.Last_Sync||""}</td><td>${u.Last_Action||""}</td><td>${u.Status!=="معتمد"?`<button class="btn" onclick="approveUser('${u.User_ID}')">اعتماد وإرسال بالإيميل</button>`:"معتمد ✓"}</td></tr>`).join("")}</tbody></table>`;
@@ -614,7 +642,6 @@
     const days = Number(document.getElementById("macerationDays")?.value || 21);
     const audience = document.getElementById("targetAudience")?.value || "";
     const family = document.getElementById("fragranceFamily")?.value || "";
-
     const nowStr = new Date().toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" });
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
@@ -638,12 +665,7 @@
   function applyTypeDefaults() {
     const map = { Extrait:[100,30,30,"Ethanol"], EDP:[100,20,21,"Ethanol"], EDT:[100,10,14,"Ethanol"], Oil:[12,100,14,"None"], Mukhammariyah:[12,80,10,"Wax"], Bakhoor:[50,35,14,"None"] };
     const row = map[document.getElementById("productType").value];
-    if (row) {
-      document.getElementById("bottleSize").value = row[0];
-      document.getElementById("concentration").value = row[1];
-      document.getElementById("macerationDays").value = row[2];
-      document.getElementById("carrierType").value = row[3];
-    }
+    if (row) { document.getElementById("bottleSize").value = row[0]; document.getElementById("concentration").value = row[1]; document.getElementById("macerationDays").value = row[2]; document.getElementById("carrierType").value = row[3]; }
     recalc();
   }
 
@@ -684,15 +706,9 @@
     };
     const preferredCats = familyMap[family] || [];
     const pool = MATERIALS.filter(m => m.Category !== "المذيبات والعبوات");
-    const candidate =
-      pool.find(m => m.Note_Level === "Middle" && preferredCats.includes(m.Category)) ||
-      pool.find(m => preferredCats.includes(m.Category) && m.ID !== "MAT-001") ||
-      pool.find(m => m.Note_Level === "Middle") ||
-      pool[0];
+    const candidate = pool.find(m => m.Note_Level === "Middle" && preferredCats.includes(m.Category)) || pool.find(m => preferredCats.includes(m.Category) && m.ID !== "MAT-001") || pool.find(m => m.Note_Level === "Middle") || pool[0];
     if (!candidate) return;
-    if (!FORMULA.some(x => x.id === candidate.ID)) {
-      FORMULA.push({ id: candidate.ID, pct: 20 });
-    }
+    if (!FORMULA.some(x => x.id === candidate.ID)) FORMULA.push({ id: candidate.ID, pct: 20 });
     normalizePercentages();
   }
 
@@ -714,24 +730,10 @@
     const carrier = document.getElementById("carrierType").value;
     const pType = document.getElementById("productType").value;
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
-
     syncPrintHeader();
 
-    if (!SCRIPT_URL) {
-      document.getElementById("syncStatus").textContent = "اربط SCRIPT_URL للتسعير الخادمي";
-      return;
-    }
-
-    const r = await postApi({
-      action: "priceFormula",
-      bottleSize: size,
-      concentration: conc,
-      carrierType: carrier,
-      productType: pType,
-      profitMargin: margin,
-      laborCost: labor,
-      items: FORMULA
-    });
+    if (!SCRIPT_URL) { document.getElementById("syncStatus").textContent = "اربط SCRIPT_URL للتسعير الخادمي"; return; }
+    const r = await postApi({ action: "priceFormula", bottleSize: size, concentration: conc, carrierType: carrier, productType: pType, profitMargin: margin, laborCost: labor, items: FORMULA });
     if (!r || !r.ok) return;
 
     const lineMap = {};
@@ -742,14 +744,7 @@
       const m = MATERIALS.find(x => x.ID === item.id);
       if (!m) return "";
       const li = lineMap[item.id] || { weightG: 0, cost: 0 };
-      return `<tr>
-        <td>${m.Name_AR}</td>
-        <td>${m.Note_Level}</td>
-        <td><input type="number" value="${item.pct}" min="0" style="width:62px;" onchange="updatePct('${m.ID}', this.value)" /></td>
-        <td>${Number(li.weightG).toFixed(2)} غ</td>
-        <td class="cost-secret">${canSeeCost && li.cost !== undefined ? Number(li.cost).toFixed(2) + " ر.س" : "—"}</td>
-        <td class="no-print"><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td>
-      </tr>`;
+      return `<tr><td>${m.Name_AR}</td><td>${m.Note_Level}</td><td><input type="number" value="${item.pct}" min="0" style="width:62px;" onchange="updatePct('${m.ID}', this.value)" /></td><td>${Number(li.weightG).toFixed(2)} غ</td><td class="cost-secret">${canSeeCost && li.cost !== undefined ? Number(li.cost).toFixed(2) + " ر.س" : "—"}</td><td class="no-print"><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td></tr>`;
     }).join("");
 
     const nt = r.noteTotals || { Top:0, Middle:0, Base:0, Fixative:0 };
@@ -794,10 +789,8 @@
     }
 
     document.getElementById("prodOrderCard").innerHTML = `<div class="alert info"><strong>أمر تشغيل:</strong> ${document.getElementById("formulaName").value} | الفئة: ${document.getElementById("targetAudience").value} | العائلة: ${document.getElementById("fragranceFamily").value} | التعتيق: ${document.getElementById("macerationDays").value} يوم</div><table><thead><tr><th>المادة</th><th>الوزن (غ)</th></tr></thead><tbody>${FORMULA.map(i => { const m = MATERIALS.find(x => x.ID === i.id); const li = lineMap[i.id]; return m ? `<tr><td>${m.Name_AR}</td><td>${Number(li?.weightG||0).toFixed(2)} غ</td></tr>` : ""; }).join("")}<tr><td><strong>الحامل / المذيب</strong></td><td><strong>${Number(r.solventWeight||0).toFixed(2)} غ</strong></td></tr></tbody></table>`;
-
     const lowItems = MATERIALS.filter(m => Number(m.Stock_Qty || 0) < 300);
     document.getElementById("procTableWrap").innerHTML = `<table><thead><tr><th>الرمز</th><th>المادة</th><th>الرصيد</th><th>الحالة</th></tr></thead><tbody>${MATERIALS.map(m => `<tr><td>${m.ID}</td><td>${m.Name_AR}</td><td>${m.Stock_Qty ?? "—"}</td><td>${Number(m.Stock_Qty||0)<300?'<span style="color:#b42318;font-weight:700;">اطلب توريد</span>':'متوفر'}</td></tr>`).join("")}</tbody></table>`;
-
     document.getElementById("admMatCount").textContent = MATERIALS.length;
     document.getElementById("admFormCount").textContent = FORMULAS.length;
     document.getElementById("admLowStock").textContent = lowItems.length;
@@ -812,19 +805,8 @@
     const summary = `${document.getElementById("formulaName").value} | ${ch?.Channel_Name || ""} | ${lastCalc.size} مل (${lastCalc.conc}%)`;
     const cust = document.getElementById("customerName").value.trim() || "عميل";
     const phone = document.getElementById("customerPhone").value.trim();
-
     if (SCRIPT_URL) {
-      const saved = await postApi({
-        action: "saveOrder",
-        customerName: cust,
-        customerPhone: phone,
-        formulaSummary: summary,
-        bottleSize: lastCalc.size,
-        concentration: lastCalc.conc,
-        carrierType: document.getElementById("carrierType").value,
-        productType: document.getElementById("productType").value,
-        items: FORMULA
-      });
+      const saved = await postApi({ action: "saveOrder", customerName: cust, customerPhone: phone, formulaSummary: summary, bottleSize: lastCalc.size, concentration: lastCalc.conc, carrierType: document.getElementById("carrierType").value, productType: document.getElementById("productType").value, items: FORMULA });
       if (saved?.finalPrice !== undefined) lastCalc.finalPrice = Number(saved.finalPrice);
     }
     syncPrintHeader();
@@ -856,9 +838,7 @@
       if (Array.isArray(cpRes) && cpRes.length) COMPLIANCE_TERMS = cpRes;
       populatePresets();
       renderChannelPolicy();
-    } catch (e) {
-      document.getElementById("syncStatus").textContent = "تعذر الاتصال";
-    }
+    } catch (e) { document.getElementById("syncStatus").textContent = "تعذر الاتصال"; }
     renderTree();
     recalc();
   }
