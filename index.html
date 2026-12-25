@@ -79,7 +79,83 @@
     .flow-tree { font-size: 0.82rem; background: #fcfbf9; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .flow-tree ul { list-style: none; margin: 4px 0 4px 14px; padding: 0 10px 0 0; border-right: 2px solid var(--gold); }
     .flow-tree li { margin: 3px 0; }
-    @media print { header, .dept-nav, .no-print { display: none !important; } }
+
+    .print-only-header { display: none; }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+      header, .dept-nav, .no-print {
+        display: none !important;
+      }
+      .print-only-header {
+        display: block !important;
+        border: 1.5px solid #a67c37;
+        background: #fcfbf9;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid #e5ded2;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .print-badge {
+        background: #f5efe3;
+        border: 1px solid #d5c19c;
+        color: #1f1d1a;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .print-meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 14px;
+        font-size: 0.82rem;
+      }
+      html, body {
+        background: #ffffff !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      main {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .grid-2, .grid-form, .grid-3 {
+        display: block !important;
+      }
+      .card {
+        box-shadow: none !important;
+        border: 1px solid #d5c19c !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 10px !important;
+        padding: 12px !important;
+      }
+      .totals, .tot-row.final, table, tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .totals {
+        overflow: visible !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -108,7 +184,7 @@
   <section id="panel-sales" class="dept-panel active">
     <div class="grid-2">
       <div>
-        <div class="card">
+        <div class="card no-print">
           <h2>1. الفكرة وقناة البيع والقالب</h2>
           <div class="grid-form">
             <div>
@@ -145,7 +221,7 @@
           <div id="channelPolicy" class="alert info"></div>
         </div>
 
-        <div class="card">
+        <div class="card no-print">
           <h2>2. شجرة الأصناف والمواد الخام</h2>
           <input id="searchMat" placeholder="بحث في العود، المسك، العنبر، الزهور، الأخشاب، البخور..." oninput="renderTree()" style="margin-bottom:8px;" />
           <div id="catalogTree"></div>
@@ -154,6 +230,24 @@
 
       <div>
         <div class="card">
+          <div id="printHeaderCard" class="print-only-header" aria-hidden="true">
+            <div class="print-title-row">
+              <div>
+                <strong>بطاقة منتج وعرض سعر — مختبر العطور والطيب</strong>
+                <div id="printDateMeta" class="mat-meta"></div>
+              </div>
+              <div id="printChannelBadge" class="print-badge"></div>
+            </div>
+            <div class="print-meta-grid">
+              <div><strong>العميل / الشركة:</strong> <span id="printCustomerName">—</span></div>
+              <div><strong>رقم الجوال:</strong> <span id="printCustomerPhone">—</span></div>
+              <div><strong>قناة البيع:</strong> <span id="printChannelName">—</span></div>
+              <div><strong>الفاتورة / الدفع:</strong> <span id="printChannelTerms">—</span></div>
+              <div><strong>الفئة والعائلة:</strong> <span id="printAudienceFamily">—</span></div>
+              <div><strong>المواصفات:</strong> <span id="printSpecsSummary">—</span></div>
+            </div>
+          </div>
+
           <h2>3. مدخلات بناء واختراع المنتج الجديد</h2>
           <div class="grid-3">
             <div><label>اسم المنتج</label><input id="formulaName" value="عطر ليل العود الملكي" /></div>
@@ -211,11 +305,11 @@
             <div id="notesChart"></div>
           </div>
 
-          <label style="margin-top:10px; display:flex; gap:8px; align-items:center; color:var(--ink);">
+          <label style="margin-top:10px; display:flex; gap:8px; align-items:center; color:var(--ink);" class="no-print">
             <input id="acceptTerms" type="checkbox" style="width:auto;" />
             <span>أقر بموافقة العميل على اشتراطات السلامة والتخزين والدفع والتعاقد.</span>
           </label>
-          <div class="grid-form" style="margin-top:8px;">
+          <div class="grid-form no-print" style="margin-top:8px;">
             <input id="customerName" placeholder="اسم العميل / الشركة" />
             <input id="customerPhone" placeholder="رقم الجوال" />
           </div>
@@ -347,7 +441,7 @@
 
 <script>
   // ضع رابط نشر Google Apps Script (Web App /exec) هنا
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycFDh_uxLXovod1nKnrz2-s1p2oELh3LoJv2z4cSTTJaiPGh3elGszayV9KuFGx2SjcA/exec";
+  const SCRIPT_URL = "";
 
   const SETTINGS = { vatPct: 15, oilDensity: 0.92, whatsapp: "966500000000" };
   const DEPT_NAMES = {
@@ -508,10 +602,37 @@
     recalc();
   }
 
+  function syncPrintHeader() {
+    const ch = CHANNELS.find(x => x.Channel_ID === document.getElementById("channelSelect")?.value) || CHANNELS[0] || {};
+    const customer = (document.getElementById("customerName")?.value || "").trim() || "عميل غير محدد";
+    const phone = (document.getElementById("customerPhone")?.value || "").trim() || "—";
+    const name = (document.getElementById("formulaName")?.value || "").trim() || "تركيبة مخصصة";
+    const pType = document.getElementById("productType")?.value || "EDP";
+    const carrier = document.getElementById("carrierType")?.value || "Ethanol";
+    const size = Number(document.getElementById("bottleSize")?.value || 100);
+    const conc = Number(document.getElementById("concentration")?.value || 20);
+    const days = Number(document.getElementById("macerationDays")?.value || 21);
+    const audience = document.getElementById("targetAudience")?.value || "";
+    const family = document.getElementById("fragranceFamily")?.value || "";
+
+    const nowStr = new Date().toLocaleString("ar-SA", { timeZone: "Asia/Riyadh" });
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+    setTxt("printDateMeta", `تاريخ الإصدار: ${nowStr} | المنتج: ${name}`);
+    setTxt("printChannelBadge", ch.Invoice_Type || "فاتورة");
+    setTxt("printCustomerName", customer);
+    setTxt("printCustomerPhone", phone);
+    setTxt("printChannelName", ch.Channel_Name || "—");
+    setTxt("printChannelTerms", `${ch.Invoice_Type || "—"} — ${ch.Payment_Terms || "—"}`);
+    setTxt("printAudienceFamily", `${audience} / ${family}`);
+    setTxt("printSpecsSummary", `${pType} | ${size} مل | تركيز ${conc}% | حامل ${carrier} | تعتيق ${days} يوم`);
+  }
+
   function renderChannelPolicy() {
     const c = CHANNELS.find(x => x.Channel_ID === document.getElementById("channelSelect").value) || CHANNELS[0];
     if (!c) return;
     document.getElementById("channelPolicy").innerHTML = `<strong>${c.Channel_Name}</strong> | الفاتورة: ${c.Invoice_Type} | الحد الأدنى: ${c.Min_Order_SAR} ر.س<br>الدفع: ${c.Payment_Terms} | الاستبدال: ${c.Return_Policy}`;
+    syncPrintHeader();
   }
 
   function applyTypeDefaults() {
@@ -551,9 +672,27 @@
   }
 
   function suggestMiddleNote() {
-    const mid = MATERIALS.find(m => m.Note_Level === "Middle");
-    if (!mid) return;
-    if (!FORMULA.some(x => x.id === mid.ID)) FORMULA.push({ id: mid.ID, pct: 20 });
+    const family = document.getElementById("fragranceFamily")?.value || "";
+    const familyMap = {
+      "شرقي عودي": ["العود", "البخور والمعمول", "الزهور"],
+      "عنبر وراتنجات": ["العنبر", "الزهور", "الأخشاب"],
+      "مسكي نقي": ["المسك", "الزهور"],
+      "زهري فاخر": ["الزهور"],
+      "خشبي": ["الأخشاب", "العود", "الزهور"],
+      "غورماند": ["الغورماند", "الزهور", "الحمضيات والتوابل"],
+      "جلدي ودخاني": ["التوابل والجلود", "البخور والمعمول", "الأخشاب"]
+    };
+    const preferredCats = familyMap[family] || [];
+    const pool = MATERIALS.filter(m => m.Category !== "المذيبات والعبوات");
+    const candidate =
+      pool.find(m => m.Note_Level === "Middle" && preferredCats.includes(m.Category)) ||
+      pool.find(m => preferredCats.includes(m.Category) && m.ID !== "MAT-001") ||
+      pool.find(m => m.Note_Level === "Middle") ||
+      pool[0];
+    if (!candidate) return;
+    if (!FORMULA.some(x => x.id === candidate.ID)) {
+      FORMULA.push({ id: candidate.ID, pct: 20 });
+    }
     normalizePercentages();
   }
 
@@ -575,6 +714,8 @@
     const carrier = document.getElementById("carrierType").value;
     const pType = document.getElementById("productType").value;
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
+
+    syncPrintHeader();
 
     if (!SCRIPT_URL) {
       document.getElementById("syncStatus").textContent = "اربط SCRIPT_URL للتسعير الخادمي";
@@ -686,6 +827,7 @@
       });
       if (saved?.finalPrice !== undefined) lastCalc.finalPrice = Number(saved.finalPrice);
     }
+    syncPrintHeader();
     sendHeartbeat("حفظ طلب: " + summary);
     window.open(`https://wa.me/${SETTINGS.whatsapp}?text=${encodeURIComponent(`طلب جديد:\nالعميل: ${cust}\nالمنتج: ${summary}\nالإجمالي: ${Number(lastCalc.finalPrice||0).toFixed(2)} ر.س`)}`, "_blank");
   }
@@ -721,6 +863,12 @@
     recalc();
   }
 
+  window.addEventListener("beforeprint", syncPrintHeader);
+  ["customerName", "customerPhone", "formulaName", "targetAudience", "fragranceFamily", "macerationDays"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", syncPrintHeader);
+  });
+
   if (syncChannel) syncChannel.onmessage = () => { if (hasFullAdminAccess && currentDept === "admin") loadUsersForAdmin(); };
 
   async function init() {
@@ -730,6 +878,7 @@
     populatePresets();
     renderChannelPolicy();
     renderTree();
+    syncPrintHeader();
     await loadFromSheets();
     sendHeartbeat("دخول النظام");
     const mode = params.get("mode");
