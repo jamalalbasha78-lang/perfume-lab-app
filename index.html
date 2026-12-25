@@ -318,11 +318,11 @@
     <div class="card">
       <h2>إدارة المشتريات والمخزون وأوامر الشراء</h2>
       <div class="grid-3 no-print" style="margin-bottom:10px;">
-        <input id="poSupplierInput" placeholder="اسم المورد (مثال: Givaudan / Firmenich / مورد عود)" />
+        <input id="poSupplierInput" placeholder="اسم المورد (مثال: Givaudan / dsm-firmenich / جذور العطور)" />
         <input id="poDefaultQtyInput" type="number" value="500" min="10" placeholder="كمية التوريد (غ)" />
         <button class="btn" onclick="createPOForLowStock()">إصدار أمر شراء للنواقص (&lt;300) وتحديث المخزون</button>
       </div>
-      <div id="procTableWrap"></div>
+      <div id="procTableWrap" style="overflow-x:auto;"></div>
       <h3 style="margin-top:16px;">سجل أوامر الشراء المنفذة (Purchase_Orders)</h3>
       <div id="poHistoryWrap"></div>
     </div>
@@ -344,6 +344,15 @@
         <div class="kpi"><span>قوالب التركيبات</span><strong id="admFormCount">0</strong></div>
         <div class="kpi"><span>أصناف قرب النفاد (&lt;300)</span><strong id="admLowStock">0</strong></div>
         <div class="kpi"><span>سعر الوحدة الحالي</span><strong id="admFinalPrice">0.00 ر.س</strong></div>
+      </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>ربط رابط Apps Script (/exec) محلياً بدون تعديل الكود</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:260px;" />
+          <button class="btn" onclick="saveLocalApiUrl()">حفظ وتطبيق الرابط</button>
+          <button class="btn secondary" onclick="clearLocalApiUrl()">مسح الرابط المحلي</button>
+        </div>
       </div>
 
       <div class="card" style="margin-top:12px; background:#fcfbf9;">
@@ -404,20 +413,20 @@
         <strong>المسار الشجري الموحد</strong>
         <ul>
           <li><strong>1. الفكرة والقناة:</strong> تحديد القناة، الفئة، العائلة، أو قالب جاهز.</li>
-          <li><strong>2. البناء والشجرة:</strong> اختيار الأصناف من الشجرة (أو إضافة أصناف عالمية بمفاتيح دون برمجة).</li>
+          <li><strong>2. البناء والشجرة:</strong> اختيار الأصناف من الشجرة (أو إضافة أصناف وموردين بمفاتيح دون برمجة).</li>
           <li><strong>3. التدقيق والامتثال:</strong> مراجعة الهرم العطري وحدود IFRA.</li>
           <li><strong>4. عرض السعر والطباعة:</strong> إصدار عرض سعر رسمي للعميل.</li>
-          <li><strong>5. أمر الشراء والمستودع:</strong> إنشاء PO وتحديث `Stock_Qty` تلقائياً.</li>
+          <li><strong>5. أمر الشراء والمستودع:</strong> إنشاء PO وتحديث Stock_Qty تلقائياً.</li>
         </ul>
       </div>
     </div>
   </section>
 </main>
 
-<!-- نافذة إضافة صنف/تصنيف ديناميكي -->
+<!-- نافذة إضافة صنف/تصنيف ومورد ديناميكي -->
 <div id="addMatModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
   <div class="modal-box">
-    <h2>إضافة صنف خام أو تصنيف جديد إلى قاعدة البيانات</h2>
+    <h2>إضافة صنف خام أو تصنيف جديد مع بيانات المورد</h2>
     <div class="grid-3">
       <div><label>الرمز (ID)</label><input id="newMatId" placeholder="MAT-GLOBAL-01" /></div>
       <div><label>الاسم العربي</label><input id="newMatNameAr" placeholder="برغموت كالابريا طبيعي" /></div>
@@ -434,7 +443,12 @@
       <div><label>حد IFRA (%)</label><input id="newMatIfra" type="number" value="100" /></div>
       <div><label>التكلفة للغرام (ر.س)</label><input id="newMatCost" type="number" step="0.01" value="5" /></div>
       <div><label>الرصيد الأولي (غ)</label><input id="newMatStock" type="number" value="500" /></div>
-      <div><label>المورد / المنشأ</label><input id="newMatSupplier" placeholder="إيطاليا - مورد عالمي" /></div>
+      <div><label>اسم المورد / الشركة</label><input id="newMatSupplier" placeholder="Givaudan / جذور العطور" /></div>
+      <div><label>بلد المنشأ (SA/SY/INTL)</label><input id="newMatCountry" placeholder="SA / SY / FR / IN" /></div>
+      <div><label>وسيلة التواصل مع المورد</label><input id="newMatContact" placeholder="هاتف أو بريد إلكتروني" /></div>
+      <div><label>حرارة التخزين</label><input id="newMatTemp" value="15-25°C" /></div>
+      <div><label>مرجع IFRA / COA / SDS</label><input id="newMatRef" placeholder="IFRA-51 / COA-2026" /></div>
+      <div><label>مدة التوريد (أيام)</label><input id="newMatLead" type="number" value="7" /></div>
     </div>
     <datalist id="catSuggestions">
       <option value="العود"><option value="المسك"><option value="العنبر"><option value="الزهور">
@@ -463,22 +477,61 @@
 </div>
 
 <script>
-  // ضع رابط نشر Google Apps Script (Web App /exec) هنا
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyNigvflaw99_qEWG9URV_iEP3HQt_nYp1wEMddHzW-FQu06txsJEH59qU0g_hzEO2Mrw/exec";
+  const DEFAULT_SCRIPT_URL = "";
+  const API_STORAGE_KEY = "perfume_lab_script_url_v1";
+
+  function isValidAppsScriptUrl(url) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(String(url || "").trim());
+  }
+
+  function resolveScriptUrl() {
+    const params = new URLSearchParams(location.search);
+    const fromQuery = (params.get("api") || "").trim();
+    if (isValidAppsScriptUrl(fromQuery)) {
+      try { localStorage.setItem(API_STORAGE_KEY, fromQuery); } catch (e) {}
+      return fromQuery;
+    }
+    try {
+      const fromStorage = (localStorage.getItem(API_STORAGE_KEY) || "").trim();
+      if (isValidAppsScriptUrl(fromStorage)) return fromStorage;
+    } catch (e) {}
+    return isValidAppsScriptUrl(DEFAULT_SCRIPT_URL) ? DEFAULT_SCRIPT_URL.trim() : "";
+  }
+
+  let SCRIPT_URL = resolveScriptUrl();
+
+  function saveLocalApiUrl() {
+    const val = (document.getElementById("apiUrlInput")?.value || "").trim();
+    if (!isValidAppsScriptUrl(val)) {
+      return alert("أدخل رابط نشر Apps Script صحيحاً ينتهي بـ /exec.");
+    }
+    try { localStorage.setItem(API_STORAGE_KEY, val); } catch (e) {}
+    SCRIPT_URL = val;
+    loadFromSheets();
+    alert("تم حفظ وتطبيق رابط Apps Script محلياً.");
+  }
+
+  function clearLocalApiUrl() {
+    try { localStorage.removeItem(API_STORAGE_KEY); } catch (e) {}
+    SCRIPT_URL = isValidAppsScriptUrl(DEFAULT_SCRIPT_URL) ? DEFAULT_SCRIPT_URL.trim() : "";
+    const inp = document.getElementById("apiUrlInput");
+    if (inp) inp.value = SCRIPT_URL;
+    document.getElementById("syncStatus").textContent = "غير متصل";
+  }
 
   const GLOBAL_MATERIALS_LIBRARY = [
-    { ID:"GLB-001", Name_AR:"برغموت كالابريا (Bergamot Calabria)", Category:"الحمضيات والتوابل", Note_Level:"Top", IFRA_Max_Percent:0.4, Cost_Per_Unit_SAR:1.4, Stock_Qty:800, Supplier_Name:"إيطاليا" },
-    { ID:"GLB-002", Name_AR:"نيرولي تونسي (Neroli Tunisia)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:12.5, Stock_Qty:400, Supplier_Name:"تونس" },
-    { ID:"GLB-003", Name_AR:"ورد دمشقي مطلق (Damask Rose Absolute)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:0.5, Cost_Per_Unit_SAR:28.0, Stock_Qty:250, Supplier_Name:"بلغاريا / الشام" },
-    { ID:"GLB-004", Name_AR:"ياسمين سامباك (Jasmine Sambac)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:4, Cost_Per_Unit_SAR:19.0, Stock_Qty:350, Supplier_Name:"الهند" },
-    { ID:"GLB-005", Name_AR:"صندل ميسور (Mysore Sandalwood)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:35.0, Stock_Qty:200, Supplier_Name:"الهند" },
-    { ID:"GLB-006", Name_AR:"فيتيفر هايتي (Vetiver Haiti)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:2.2, Stock_Per_Unit_SAR_Ref:2.2, Stock_Qty:900, Supplier_Name:"هايتي" },
-    { ID:"GLB-007", Name_AR:"باتشولي داكن معتق (Aged Patchouli)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:1.6, Stock_Qty:1200, Supplier_Name:"إندونيسيا" },
-    { ID:"GLB-008", Name_AR:"لابدانوم إسباني (Labdanum Spain)", Category:"العنبر", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:3.1, Stock_Qty:600, Supplier_Name:"إسبانيا" },
-    { ID:"GLB-009", Name_AR:"بنزوين سيامي (Benzoin Siam)", Category:"العنبر", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:2.5, Stock_Qty:550, Supplier_Name:"تايلاند" },
-    { ID:"GLB-010", Name_AR:"إيزو إي سوبر (Iso E Super)", Category:"المواد العطرية العالمية", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:0.45, Stock_Qty:2500, Supplier_Name:"IFF / عالمي" },
-    { ID:"GLB-011", Name_AR:"هيديون عالي النقاء (Hedione HC)", Category:"المواد العطرية العالمية", Note_Level:"Middle", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:0.75, Stock_Qty:1500, Supplier_Name:"Firmenich / عالمي" },
-    { ID:"GLB-012", Name_AR:"فانيليا مدغشقر مطلقة (Madagascar Vanilla)", Category:"الغورماند", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:14.0, Stock_Qty:420, Supplier_Name:"مدغشقر" }
+    { ID:"GLB-001", Name_AR:"برغموت كالابريا (Bergamot Calabria)", Category:"الحمضيات والتوابل", Note_Level:"Top", IFRA_Max_Percent:0.4, Cost_Per_Unit_SAR:1.4, Stock_Qty:800, Supplier_Name:"Givaudan / إيطاليا", Country_Code:"IT", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:14 },
+    { ID:"GLB-002", Name_AR:"نيرولي تونسي (Neroli Tunisia)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:12.5, Stock_Qty:400, Supplier_Name:"Robertet", Country_Code:"TN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-TN", Lead_Time_Days:21 },
+    { ID:"GLB-003", Name_AR:"ورد دمشقي مطلق (Damask Rose Absolute)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:0.5, Cost_Per_Unit_SAR:28.0, Stock_Qty:250, Supplier_Name:"مقطرات دمشق / SY", Country_Code:"SY", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:10 },
+    { ID:"GLB-004", Name_AR:"ياسمين سامباك (Jasmine Sambac)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:4, Cost_Per_Unit_SAR:19.0, Stock_Qty:350, Supplier_Name:"Symrise", Country_Code:"IN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:21 },
+    { ID:"GLB-005", Name_AR:"صندل ميسور (Mysore Sandalwood)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:35.0, Stock_Qty:200, Supplier_Name:"مورد أخشاب معتمد", Country_Code:"IN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"CITES/COA", Lead_Time_Days:30 },
+    { ID:"GLB-006", Name_AR:"فيتيفر هايتي (Vetiver Haiti)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:2.2, Stock_Qty:900, Supplier_Name:"dsm-firmenich", Country_Code:"HT", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-HT", Lead_Time_Days:21 },
+    { ID:"GLB-007", Name_AR:"باتشولي داكن معتق (Aged Patchouli)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:1.6, Stock_Qty:1200, Supplier_Name:"جذور العطور", Country_Code:"SA", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-ID", Lead_Time_Days:5 },
+    { ID:"GLB-008", Name_AR:"لابدانوم إسباني (Labdanum Spain)", Category:"العنبر", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:3.1, Stock_Qty:600, Supplier_Name:"IFF", Country_Code:"ES", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"SDS-ES", Lead_Time_Days:21 },
+    { ID:"GLB-009", Name_AR:"بنزوين سيامي (Benzoin Siam)", Category:"العنبر", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:2.5, Stock_Qty:550, Supplier_Name:"Mane", Country_Code:"TH", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-TH", Lead_Time_Days:21 },
+    { ID:"GLB-010", Name_AR:"إيزو إي سوبر (Iso E Super)", Category:"المواد العطرية العالمية", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:0.45, Stock_Qty:2500, Supplier_Name:"IFF", Country_Code:"INTL", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:14 },
+    { ID:"GLB-011", Name_AR:"هيديون عالي النقاء (Hedione HC)", Category:"المواد العطرية العالمية", Note_Level:"Middle", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:0.75, Stock_Qty:1500, Supplier_Name:"dsm-firmenich", Country_Code:"INTL", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:14 },
+    { ID:"GLB-012", Name_AR:"فانيليا مدغشقر مطلقة (Madagascar Vanilla)", Category:"الغورماند", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:14.0, Stock_Qty:420, Supplier_Name:"Takasago", Country_Code:"MG", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-MG", Lead_Time_Days:25 }
   ];
 
   const SETTINGS = { vatPct: 15, oilDensity: 0.92, whatsapp: "966500000000" };
@@ -537,14 +590,19 @@
       IFRA_Max_Percent: Number(document.getElementById("newMatIfra").value || 100),
       Cost_Per_Unit_SAR: Number(document.getElementById("newMatCost").value || 0),
       Stock_Qty: Number(document.getElementById("newMatStock").value || 0),
-      Supplier_Name: document.getElementById("newMatSupplier").value.trim()
+      Supplier_Name: document.getElementById("newMatSupplier").value.trim(),
+      Country_Code: document.getElementById("newMatCountry")?.value.trim() || "",
+      Supplier_Contact: document.getElementById("newMatContact")?.value.trim() || "",
+      Storage_Temp_C: document.getElementById("newMatTemp")?.value.trim() || "15-25°C",
+      SDS_IFRA_Ref: document.getElementById("newMatRef")?.value.trim() || "",
+      Lead_Time_Days: Number(document.getElementById("newMatLead")?.value || 7)
     };
     if (!rowObj.ID || !rowObj.Name_AR) return alert("أدخل الرمز والاسم العربي.");
     const res = await postApi({ action: "adminAddRow", sheetName: "Raw_Materials", rowObj });
     if (res?.ok) {
       closeModals();
       await loadFromSheets();
-      alert("تمت إضافة الصنف وحفظه في Google Sheets.");
+      alert("تمت إضافة الصنف وبيانات المورد وحفظها في Google Sheets.");
     } else alert("تعذر الحفظ.");
   }
 
@@ -638,7 +696,13 @@
     document.body.classList.toggle("can-see-cost", hasFullAdminAccess || sessionRole === "finance");
     renderTree();
     recalc();
-    if (dept === "admin" && hasFullAdminAccess) { renderDeptLinks(); loadUsersForAdmin(); adminLoadSheet(); }
+    if (dept === "admin" && hasFullAdminAccess) {
+      const apiInp = document.getElementById("apiUrlInput");
+      if (apiInp) apiInp.value = SCRIPT_URL;
+      renderDeptLinks();
+      loadUsersForAdmin();
+      adminLoadSheet();
+    }
     sendHeartbeat("فتح القسم");
   }
 
@@ -781,12 +845,12 @@
   function renderTree() {
     const q = (document.getElementById("searchMat")?.value || "").trim().toLowerCase();
     const groups = {};
-    MATERIALS.filter(m => m.Category !== "المذيبات والعبوات").filter(m => !q || String(m.Name_AR).toLowerCase().includes(q) || String(m.Category).toLowerCase().includes(q)).forEach(m => (groups[m.Category] = groups[m.Category] || []).push(m));
+    MATERIALS.filter(m => m.Category !== "المذيبات والعبوات").filter(m => !q || String(m.Name_AR).toLowerCase().includes(q) || String(m.Category).toLowerCase().includes(q) || String(m.Supplier_Name || "").toLowerCase().includes(q)).forEach(m => (groups[m.Category] = groups[m.Category] || []).push(m));
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
     document.getElementById("catalogTree").innerHTML = Object.entries(groups).map(([cat, items], idx) => `
       <details class="tree-group" ${q || idx < 2 ? "open" : ""}>
         <summary><span>${cat}</span><span class="mat-meta">${items.length}</span></summary>
-        ${items.map(m => `<div class="mat-item"><div><strong>${m.Name_AR}</strong><div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% | رصيد: ${m.Stock_Qty ?? "—"} غ ${canSeeCost && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div></div><button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button></div>`).join("")}
+        ${items.map(m => `<div class="mat-item"><div><strong>${m.Name_AR}</strong><div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% | رصيد: ${m.Stock_Qty ?? "—"} غ ${m.Supplier_Name ? `| المورد: ${m.Supplier_Name}` : ""} ${canSeeCost && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div></div><button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button></div>`).join("")}
       </details>
     `).join("") || `<div class="mat-meta">لا توجد نتائج.</div>`;
   }
@@ -842,7 +906,7 @@
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
     syncPrintHeader();
 
-    if (!SCRIPT_URL) { document.getElementById("syncStatus").textContent = "اربط SCRIPT_URL للتسعير الخادمي"; return; }
+    if (!SCRIPT_URL) { document.getElementById("syncStatus").textContent = "اربط رابط /exec من الإدارة"; return; }
     const r = await postApi({ action: "priceFormula", bottleSize: size, concentration: conc, carrierType: carrier, productType: pType, profitMargin: margin, laborCost: labor, items: FORMULA });
     if (!r || !r.ok) return;
 
@@ -900,7 +964,28 @@
 
     document.getElementById("prodOrderCard").innerHTML = `<div class="alert info"><strong>أمر تشغيل:</strong> ${document.getElementById("formulaName").value} | التعتيق: ${document.getElementById("macerationDays").value} يوم</div><table><thead><tr><th>المادة</th><th>الوزن (غ)</th></tr></thead><tbody>${FORMULA.map(i => { const m = MATERIALS.find(x => x.ID === i.id); const li = lineMap[i.id]; return m ? `<tr><td>${m.Name_AR}</td><td>${Number(li?.weightG||0).toFixed(2)} غ</td></tr>` : ""; }).join("")}</tbody></table>`;
     const lowItems = MATERIALS.filter(m => Number(m.Stock_Qty || 0) < 300);
-    document.getElementById("procTableWrap").innerHTML = `<table><thead><tr><th>الرمز</th><th>المادة</th><th>المورد</th><th>الرصيد (غ)</th><th>الحالة</th></tr></thead><tbody>${MATERIALS.map(m => `<tr><td>${m.ID}</td><td>${m.Name_AR}</td><td>${m.Supplier_Name||"—"}</td><td>${m.Stock_Qty ?? "—"}</td><td>${Number(m.Stock_Qty||0)<300?'<span style="color:#b42318;font-weight:700;">اطلب توريد</span>':'متوفر'}</td></tr>`).join("")}</tbody></table>`;
+    document.getElementById("procTableWrap").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>الرمز</th><th>المادة</th><th>المورد</th><th>المنشأ</th>
+            <th>التواصل</th><th>التخزين</th><th>الرصيد (غ)</th><th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${MATERIALS.map(m => `
+            <tr>
+              <td>${m.ID}</td>
+              <td>${m.Name_AR}</td>
+              <td>${m.Supplier_Name || "—"}</td>
+              <td>${m.Country_Code || "—"}</td>
+              <td style="font-size:0.75rem;">${m.Supplier_Contact || "—"}</td>
+              <td>${m.Storage_Temp_C || "15-25°C"}</td>
+              <td>${m.Stock_Qty ?? "—"}</td>
+              <td>${Number(m.Stock_Qty || 0) < 300 ? '<span style="color:#b42318;font-weight:700;">اطلب توريد</span>' : 'متوفر'}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
     document.getElementById("admMatCount").textContent = MATERIALS.length;
     document.getElementById("admFormCount").textContent = FORMULAS.length;
     document.getElementById("admLowStock").textContent = lowItems.length;
