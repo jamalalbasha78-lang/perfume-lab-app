@@ -318,7 +318,7 @@
     <div class="card">
       <h2>إدارة المشتريات والمخزون وأوامر الشراء</h2>
       <div class="grid-3 no-print" style="margin-bottom:10px;">
-        <input id="poSupplierInput" placeholder="اسم المورد (مثال: Givaudan / dsm-firmenich / جذور العطور)" />
+        <input id="poSupplierInput" list="supplierOptions" placeholder="اسم المورد (اختر أو اكتب مورداً)" />
         <input id="poDefaultQtyInput" type="number" value="500" min="10" placeholder="كمية التوريد (غ)" />
         <button class="btn" onclick="createPOForLowStock()">إصدار أمر شراء للنواقص (&lt;300) وتحديث المخزون</button>
       </div>
@@ -360,6 +360,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
           <button class="btn" onclick="seedSuppliersToSheet()">إدراج الموردين في Raw_Materials</button>
           <button class="btn secondary" onclick="copySuppliersCsv()">نسخ قالب CSV للاستيراد</button>
+          <button class="btn danger" onclick="clearSavedCustomSuppliers()">مسح الموردين المحفوظين محلياً</button>
         </div>
         <div id="adminSuppliersBox" style="overflow-x:auto;"></div>
       </div>
@@ -432,6 +433,8 @@
       <div id="guideSuppliersBox" style="overflow-x:auto;"></div>
     </div>
   </section>
+
+  <datalist id="supplierOptions"></datalist>
 </main>
 
 <div id="addMatModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
@@ -453,7 +456,7 @@
       <div><label>حد IFRA (%)</label><input id="newMatIfra" type="number" value="100" /></div>
       <div><label>التكلفة للغرام (ر.س)</label><input id="newMatCost" type="number" step="0.01" value="5" /></div>
       <div><label>الرصيد الأولي (غ)</label><input id="newMatStock" type="number" value="500" /></div>
-      <div><label>اسم المورد / الشركة</label><input id="newMatSupplier" placeholder="Givaudan / جذور العطور" /></div>
+      <div><label>اسم المورد / الشركة</label><input id="newMatSupplier" list="supplierOptions" placeholder="اختر أو اكتب مورداً" /></div>
       <div><label>بلد المنشأ (SA/SY/INTL)</label><input id="newMatCountry" placeholder="SA / SY / FR / IN" /></div>
       <div><label>وسيلة التواصل مع المورد</label><input id="newMatContact" placeholder="أدخل الرقم أو البريد المعتمد" /></div>
       <div><label>حرارة التخزين</label><input id="newMatTemp" value="15-25°C" /></div>
@@ -488,6 +491,11 @@
 <script>
   const DEFAULT_SCRIPT_URL = "";
   const API_STORAGE_KEY = "perfume_lab_script_url_v1";
+  const CUSTOM_SUPPLIERS_KEY = "perfume_lab_custom_suppliers_v1";
+  const BASE_SUPPLIERS = [
+    "Givaudan", "dsm-firmenich", "IFF", "Symrise", "Robertet",
+    "Mane", "Takasago", "جذور العطور", "عود المسك", "مقطرات دمشق / SY", "مدحت باشا والبزورية"
+  ];
 
   function isValidAppsScriptUrl(url) {
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(String(url || "").trim());
@@ -511,9 +519,7 @@
 
   function saveLocalApiUrl() {
     const val = (document.getElementById("apiUrlInput")?.value || "").trim();
-    if (!isValidAppsScriptUrl(val)) {
-      return alert("أدخل رابط نشر Apps Script صحيحاً ينتهي بـ /exec.");
-    }
+    if (!isValidAppsScriptUrl(val)) return alert("أدخل رابط نشر Apps Script صحيحاً ينتهي بـ /exec.");
     try { localStorage.setItem(API_STORAGE_KEY, val); } catch (e) {}
     SCRIPT_URL = val;
     loadFromSheets();
@@ -528,6 +534,63 @@
     document.getElementById("syncStatus").textContent = "غير متصل";
   }
 
+  function getSavedCustomSuppliers() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_SUPPLIERS_KEY) || "[]");
+      return Array.isArray(raw) ? raw.map(v => String(v).trim()).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+
+  function persistCustomSupplier(name) {
+    const clean = String(name || "").trim();
+    if (!clean) return;
+    const baseSet = new Set(BASE_SUPPLIERS.map(v => v.toLowerCase()));
+    if (baseSet.has(clean.toLowerCase())) { syncSupplierDatalist(); return; }
+    const current = getSavedCustomSuppliers();
+    if (!current.some(v => v.toLowerCase() === clean.toLowerCase())) {
+      current.push(clean);
+      try { localStorage.setItem(CUSTOM_SUPPLIERS_KEY, JSON.stringify(current)); } catch (e) {}
+    }
+    syncSupplierDatalist(current);
+  }
+
+  function clearSavedCustomSuppliers() {
+    const saved = getSavedCustomSuppliers();
+    if (!saved.length) return alert("لا توجد موردون محفوظون محلياً لمسحهم.");
+    if (!confirm(`سيتم مسح ${saved.length} مورد(ين) محفوظين محلياً من هذا المتصفح فقط (لن تتأثر بيانات Google Sheets). هل تريد المتابعة؟`)) return;
+    try { localStorage.removeItem(CUSTOM_SUPPLIERS_KEY); } catch (e) {}
+    syncSupplierDatalist();
+    alert("تم مسح الموردين المحفوظين محلياً وتحديث القائمة.");
+  }
+
+  function syncSupplierDatalist(extraList = []) {
+    const dl = document.getElementById("supplierOptions");
+    if (!dl) return;
+    const merged = [];
+    const seen = new Set();
+    const pushUnique = (val) => {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(clean);
+    };
+    BASE_SUPPLIERS.forEach(pushUnique);
+    getSavedCustomSuppliers().forEach(pushUnique);
+    (extraList || []).forEach(pushUnique);
+    MATERIALS.forEach(m => pushUnique(m.Supplier_Name));
+    if (ADMIN_CURRENT_SHEET === "Raw_Materials" && Array.isArray(ADMIN_SHEET_HEADERS)) {
+      const supIdx = ADMIN_SHEET_HEADERS.findIndex(h => String(h).trim().toLowerCase() === "supplier_name");
+      if (supIdx >= 0) {
+        document.querySelectorAll('#adminSheetWrap tr[id^="admRow_"] input[data-col]').forEach(inp => {
+          if (String(inp.dataset.col).trim().toLowerCase() === "supplier_name") pushUnique(inp.value);
+        });
+      }
+    }
+    dl.innerHTML = merged.map(v => `<option value="${v.replace(/"/g, "&quot;")}"></option>`).join("");
+  }
+
   const SUPPLIERS_DIRECTORY = [
     { Category:"العود", Supplier_Name:"عود المسك / المعيقلية / موردو العود", Country_Code:"SA", Supplier_Contact:"", SDS_IFRA_Ref:"CITES / COA", Storage_Temp_C:"15-25°C", Lead_Time_Days:7, Notes:"أدهان وخشب عود؛ التحقق من الرقم عبر الفرع أو السجل" },
     { Category:"المسك", Supplier_Name:"جذور العطور / موردو الجملة", Country_Code:"SA", Supplier_Contact:"", SDS_IFRA_Ref:"IFRA-51", Storage_Temp_C:"15-25°C", Lead_Time_Days:7, Notes:"مسك أبيض وأكوردات؛ مراجعة الفاتورة للرقم المباشر" },
@@ -540,20 +603,7 @@
   ];
 
   function renderSuppliersDirectory() {
-    const html = `<table>
-      <thead><tr><th>التصنيف</th><th>المورد / المصدر</th><th>المنشأ</th><th>التواصل</th><th>الشهادة</th><th>التخزين</th><th>التوريد</th><th>ملاحظة</th></tr></thead>
-      <tbody>${SUPPLIERS_DIRECTORY.map(s => `
-        <tr>
-          <td>${s.Category}</td>
-          <td>${s.Supplier_Name}</td>
-          <td>${s.Country_Code}</td>
-          <td>${s.Supplier_Contact || "— (أدخل من الإدارة)"}</td>
-          <td>${s.SDS_IFRA_Ref}</td>
-          <td>${s.Storage_Temp_C}</td>
-          <td>${s.Lead_Time_Days} يوم</td>
-          <td class="mat-meta">${s.Notes}</td>
-        </tr>`).join("")}</tbody>
-    </table>`;
+    const html = `<table><thead><tr><th>التصنيف</th><th>المورد / المصدر</th><th>المنشأ</th><th>التواصل</th><th>الشهادة</th><th>التخزين</th><th>التوريد</th><th>ملاحظة</th></tr></thead><tbody>${SUPPLIERS_DIRECTORY.map(s => `<tr><td>${s.Category}</td><td>${s.Supplier_Name}</td><td>${s.Country_Code}</td><td>${s.Supplier_Contact || "— (أدخل من الإدارة)"}</td><td>${s.SDS_IFRA_Ref}</td><td>${s.Storage_Temp_C}</td><td>${s.Lead_Time_Days} يوم</td><td class="mat-meta">${s.Notes}</td></tr>`).join("")}</tbody></table>`;
     const a = document.getElementById("adminSuppliersBox");
     const g = document.getElementById("guideSuppliersBox");
     if (a) a.innerHTML = html;
@@ -562,10 +612,7 @@
 
   function copySuppliersCsv() {
     const header = "Category,Supplier_Name,Country_Code,Supplier_Contact,SDS_IFRA_Ref,Storage_Temp_C,Lead_Time_Days";
-    const lines = SUPPLIERS_DIRECTORY.map(s =>
-      [s.Category, s.Supplier_Name, s.Country_Code, s.Supplier_Contact, s.SDS_IFRA_Ref, s.Storage_Temp_C, s.Lead_Time_Days]
-        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
-    );
+    const lines = SUPPLIERS_DIRECTORY.map(s => [s.Category, s.Supplier_Name, s.Country_Code, s.Supplier_Contact, s.SDS_IFRA_Ref, s.Storage_Temp_C, s.Lead_Time_Days].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
     navigator.clipboard?.writeText([header, ...lines].join("\n"));
     alert("تم نسخ قالب CSV للموردين.");
   }
@@ -573,18 +620,16 @@
   async function seedSuppliersToSheet() {
     if (!hasFullAdminAccess || !sessionToken) return alert("سجّل الدخول كمدير عام أولاً.");
     const res = await postApi({ action: "seedSuppliers", suppliers: SUPPLIERS_DIRECTORY });
-    if (res?.ok) {
-      await loadFromSheets();
-      alert(`تم تحديث بيانات الموردين لعدد ${res.updated} صنف في Raw_Materials.`);
-    } else alert("تعذر التحديث.");
+    if (res?.ok) { await loadFromSheets(); alert(`تم تحديث بيانات الموردين لعدد ${res.updated} صنف في Raw_Materials.`); }
+    else alert("تعذر التحديث.");
   }
 
   const GLOBAL_MATERIALS_LIBRARY = [
-    { ID:"GLB-001", Name_AR:"برغموت كالابريا (Bergamot Calabria)", Category:"الحمضيات والتوابل", Note_Level:"Top", IFRA_Max_Percent:0.4, Cost_Per_Unit_SAR:1.4, Stock_Qty:800, Supplier_Name:"Givaudan / إيطاليا", Country_Code:"IT", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:14 },
+    { ID:"GLB-001", Name_AR:"برغموت كالابريا (Bergamot Calabria)", Category:"الحمضيات والتوابل", Note_Level:"Top", IFRA_Max_Percent:0.4, Cost_Per_Unit_SAR:1.4, Stock_Qty:800, Supplier_Name:"Givaudan", Country_Code:"IT", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:14 },
     { ID:"GLB-002", Name_AR:"نيرولي تونسي (Neroli Tunisia)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:12.5, Stock_Qty:400, Supplier_Name:"Robertet", Country_Code:"TN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-TN", Lead_Time_Days:21 },
     { ID:"GLB-003", Name_AR:"ورد دمشقي مطلق (Damask Rose Absolute)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:0.5, Cost_Per_Unit_SAR:28.0, Stock_Qty:250, Supplier_Name:"مقطرات دمشق / SY", Country_Code:"SY", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:10 },
     { ID:"GLB-004", Name_AR:"ياسمين سامباك (Jasmine Sambac)", Category:"الزهور", Note_Level:"Middle", IFRA_Max_Percent:4, Cost_Per_Unit_SAR:19.0, Stock_Qty:350, Supplier_Name:"Symrise", Country_Code:"IN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"IFRA-51", Lead_Time_Days:21 },
-    { ID:"GLB-005", Name_AR:"صندل ميسور (Mysore Sandalwood)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:35.0, Stock_Qty:200, Supplier_Name:"مورد أخشاب معتمد", Country_Code:"IN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"CITES/COA", Lead_Time_Days:30 },
+    { ID:"GLB-005", Name_AR:"صندل ميسور (Mysore Sandalwood)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:35.0, Stock_Qty:200, Supplier_Name:"dsm-firmenich", Country_Code:"IN", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"CITES/COA", Lead_Time_Days:30 },
     { ID:"GLB-006", Name_AR:"فيتيفر هايتي (Vetiver Haiti)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:2.2, Stock_Qty:900, Supplier_Name:"dsm-firmenich", Country_Code:"HT", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-HT", Lead_Time_Days:21 },
     { ID:"GLB-007", Name_AR:"باتشولي داكن معتق (Aged Patchouli)", Category:"الأخشاب", Note_Level:"Base", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:1.6, Stock_Qty:1200, Supplier_Name:"جذور العطور", Country_Code:"SA", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"COA-ID", Lead_Time_Days:5 },
     { ID:"GLB-008", Name_AR:"لابدانوم إسباني (Labdanum Spain)", Category:"العنبر", Note_Level:"Fixative", IFRA_Max_Percent:100, Cost_Per_Unit_SAR:3.1, Stock_Qty:600, Supplier_Name:"IFF", Country_Code:"ES", Storage_Temp_C:"15-25°C", SDS_IFRA_Ref:"SDS-ES", Lead_Time_Days:21 },
@@ -595,10 +640,7 @@
   ];
 
   const SETTINGS = { vatPct: 15, oilDensity: 0.92, whatsapp: "966500000000" };
-  const DEPT_NAMES = {
-    sales:"المبيعات", technical:"الإدارة الفنية والجودة", finance:"الإدارة المالية",
-    production:"الإنتاج والمختبر", procurement:"المشتريات والمخزون", admin:"الإدارة العامة", guide:"الشجرة والدليل"
-  };
+  const DEPT_NAMES = { sales:"المبيعات", technical:"الإدارة الفنية والجودة", finance:"الإدارة المالية", production:"الإنتاج والمختبر", procurement:"المشتريات والمخزون", admin:"الإدارة العامة", guide:"الشجرة والدليل" };
 
   let MATERIALS = [], FORMULAS = [], CHANNELS = [], QC_SPECS = [], STORAGE_RULES = [], COMPLIANCE_TERMS = [], PURCHASE_ORDERS = [];
   let FORMULA = [{ id:"MAT-001", pct:50 }, { id:"MAT-005", pct:30 }, { id:"MAT-009", pct:20 }];
@@ -623,25 +665,17 @@
   async function postApi(payload) {
     if (!SCRIPT_URL) return null;
     const body = Object.assign({}, payload, sessionToken ? { token: sessionToken } : {});
-    const res = await fetch(SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body)
-    });
+    const res = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
     return res.json();
   }
 
-  function closeModals() {
-    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
-  }
-
-  function openAddMaterialModal() {
-    document.getElementById("newMatId").value = "MAT-" + (100 + MATERIALS.length + 1);
-    document.getElementById("addMatModal").classList.add("open");
-  }
+  function closeModals() { document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open")); }
+  function openAddMaterialModal() { syncSupplierDatalist(); document.getElementById("newMatId").value = "MAT-" + (100 + MATERIALS.length + 1); document.getElementById("addMatModal").classList.add("open"); }
 
   async function submitNewMaterial() {
     if (!hasFullAdminAccess || !sessionToken) return alert("يتطلب تسجيل الدخول بصلاحية الإدارة العامة.");
+    const supVal = document.getElementById("newMatSupplier").value.trim();
+    persistCustomSupplier(supVal);
     const rowObj = {
       ID: document.getElementById("newMatId").value.trim(),
       Name_AR: document.getElementById("newMatNameAr").value.trim(),
@@ -650,7 +684,7 @@
       IFRA_Max_Percent: Number(document.getElementById("newMatIfra").value || 100),
       Cost_Per_Unit_SAR: Number(document.getElementById("newMatCost").value || 0),
       Stock_Qty: Number(document.getElementById("newMatStock").value || 0),
-      Supplier_Name: document.getElementById("newMatSupplier").value.trim(),
+      Supplier_Name: supVal,
       Country_Code: document.getElementById("newMatCountry")?.value.trim() || "",
       Supplier_Contact: document.getElementById("newMatContact")?.value.trim() || "",
       Storage_Temp_C: document.getElementById("newMatTemp")?.value.trim() || "15-25°C",
@@ -659,49 +693,34 @@
     };
     if (!rowObj.ID || !rowObj.Name_AR) return alert("أدخل الرمز والاسم العربي.");
     const res = await postApi({ action: "adminAddRow", sheetName: "Raw_Materials", rowObj });
-    if (res?.ok) {
-      closeModals();
-      await loadFromSheets();
-      alert("تمت إضافة الصنف وبيانات المورد وحفظها في Google Sheets.");
-    } else alert("تعذر الحفظ.");
+    if (res?.ok) { closeModals(); await loadFromSheets(); alert("تمت إضافة الصنف وحفظه في Google Sheets."); }
+    else alert("تعذر الحفظ.");
   }
 
   async function seedGlobalLibrary() {
-    if (!hasFullAdminAccess || !sessionToken) return alert("سجّل الدخول كمدير عام أولاً لإضافة المكتبة العالمية إلى Sheets.");
+    if (!hasFullAdminAccess || !sessionToken) return alert("سجّل الدخول كمدير عام أولاً.");
     const res = await postApi({ action: "seedGlobalCatalog", materials: GLOBAL_MATERIALS_LIBRARY });
-    if (res?.ok) {
-      await loadFromSheets();
-      alert(`تمت إضافة ${res.added} صنفاً عالمياً جديداً إلى قاعدة البيانات.`);
-    } else alert("تعذر الإضافة.");
+    if (res?.ok) { await loadFromSheets(); alert(`تمت إضافة ${res.added} صنفاً عالمياً جديداً.`); }
   }
 
   async function createPOFromCurrentFormula() {
-    if (!hasFullAdminAccess && !["procurement", "production"].includes(sessionRole)) {
-      return alert("يتطلب صلاحية المشتريات أو الإنتاج أو الإدارة العامة.");
-    }
+    if (!hasFullAdminAccess && !["procurement", "production"].includes(sessionRole)) return alert("يتطلب صلاحية المشتريات أو الإنتاج أو الإدارة العامة.");
     const addQty = Math.max(50, Number(document.getElementById("poDefaultQtyInput")?.value || 500));
-    const items = FORMULA.map(x => ({ id: x.id, qtyG: addQty }));
     const supplier = document.getElementById("poSupplierInput")?.value.trim() || "مورد معتمد";
-    const res = await postApi({ action: "createPurchaseOrder", supplier, items });
-    if (res?.ok) {
-      await loadFromSheets();
-      alert(`تم إنشاء أمر الشراء ${res.poId} وتحديث مخزون المستودع بنجاح.`);
-    } else alert("تعذر إنشاء أمر الشراء.");
+    persistCustomSupplier(supplier);
+    const res = await postApi({ action: "createPurchaseOrder", supplier, items: FORMULA.map(x => ({ id: x.id, qtyG: addQty })) });
+    if (res?.ok) { await loadFromSheets(); alert(`تم إنشاء أمر الشراء ${res.poId} وتحديث المخزون.`); }
   }
 
   async function createPOForLowStock() {
-    if (!hasFullAdminAccess && !["procurement", "production"].includes(sessionRole)) {
-      return alert("يتطلب صلاحية المشتريات أو الإنتاج أو الإدارة العامة.");
-    }
+    if (!hasFullAdminAccess && !["procurement", "production"].includes(sessionRole)) return alert("يتطلب صلاحية المشتريات أو الإنتاج أو الإدارة العامة.");
     const low = MATERIALS.filter(m => Number(m.Stock_Qty || 0) < 300);
     if (!low.length) return alert("لا توجد أصناف منخفضة الرصيد حالياً.");
     const addQty = Math.max(50, Number(document.getElementById("poDefaultQtyInput")?.value || 500));
     const supplier = document.getElementById("poSupplierInput")?.value.trim() || "توريد نواقص المستودع";
+    persistCustomSupplier(supplier);
     const res = await postApi({ action: "createPurchaseOrder", supplier, items: low.map(m => ({ id: m.ID, qtyG: addQty })) });
-    if (res?.ok) {
-      await loadFromSheets();
-      alert(`تم إصدار ${res.poId} لعدد ${low.length} صنف وتحديث الأرصدة.`);
-    }
+    if (res?.ok) { await loadFromSheets(); alert(`تم إصدار ${res.poId} لعدد ${low.length} صنف.`); }
   }
 
   function openQuoteModal() {
@@ -712,22 +731,8 @@
     const name = document.getElementById("formulaName")?.value.trim() || "تركيبة مخصصة";
     const quoteNo = "QTE-" + new Date().toISOString().slice(0, 10).replace(/-/g, "");
     document.getElementById("qMeta").textContent = `رقم العرض: ${quoteNo} | العميل: ${cust} (${phone}) | القناة: ${ch.Channel_Name || "—"}`;
-
-    const rowsHtml = FORMULA.map(item => {
-      const m = MATERIALS.find(x => x.ID === item.id);
-      return m ? `<tr><td>${m.Name_AR}</td><td>${m.Note_Level}</td><td>${item.pct}%</td></tr>` : "";
-    }).join("");
-
-    document.getElementById("qBody").innerHTML = `
-      <p><strong>المنتج:</strong> ${name} | <strong>النوع:</strong> ${document.getElementById("productType").value} | <strong>الحجم:</strong> ${document.getElementById("bottleSize").value} مل | <strong>التركيز:</strong> ${document.getElementById("concentration").value}%</p>
-      <table><thead><tr><th>المادة</th><th>النوتة</th><th>النسبة</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-      <div class="totals">
-        <div class="tot-row"><span>السعر قبل الضريبة:</span><strong>${document.getElementById("netPriceLbl").textContent}</strong></div>
-        <div class="tot-row"><span>الضريبة (15%):</span><strong>${document.getElementById("vatLbl").textContent}</strong></div>
-        <div class="tot-row final"><span>الإجمالي النهائي:</span><span>${document.getElementById("finalPriceLbl").textContent}</span></div>
-      </div>
-      <div class="alert info">الشروط: ${ch.Payment_Terms || "حسب الاتفاق"} | ${ch.Return_Policy || "وفق السياسة المعتمدة"}</div>
-    `;
+    const rowsHtml = FORMULA.map(item => { const m = MATERIALS.find(x => x.ID === item.id); return m ? `<tr><td>${m.Name_AR}</td><td>${m.Note_Level}</td><td>${item.pct}%</td></tr>` : ""; }).join("");
+    document.getElementById("qBody").innerHTML = `<p><strong>المنتج:</strong> ${name} | <strong>النوع:</strong> ${document.getElementById("productType").value} | <strong>الحجم:</strong> ${document.getElementById("bottleSize").value} مل | <strong>التركيز:</strong> ${document.getElementById("concentration").value}%</p><table><thead><tr><th>المادة</th><th>النوتة</th><th>النسبة</th></tr></thead><tbody>${rowsHtml}</tbody></table><div class="totals"><div class="tot-row"><span>السعر قبل الضريبة:</span><strong>${document.getElementById("netPriceLbl").textContent}</strong></div><div class="tot-row"><span>الضريبة (15%):</span><strong>${document.getElementById("vatLbl").textContent}</strong></div><div class="tot-row final"><span>الإجمالي النهائي:</span><span>${document.getElementById("finalPriceLbl").textContent}</span></div></div><div class="alert info">الشروط: ${ch.Payment_Terms || "حسب الاتفاق"} | ${ch.Return_Policy || "وفق السياسة المعتمدة"}</div>`;
     document.getElementById("quoteModal").classList.add("open");
   }
 
@@ -735,9 +740,7 @@
     const payload = { name: currentUserName || "مستخدم مباشر", dept: currentDept, lastAction: actionText, time: new Date().toISOString() };
     try { localStorage.setItem("perfume_parent_sync", JSON.stringify(payload)); } catch (e) {}
     if (syncChannel) syncChannel.postMessage(payload);
-    if (SCRIPT_URL && currentUserName) {
-      postApi({ action: "syncHeartbeat", name: currentUserName, lastAction: actionText + " - " + DEPT_NAMES[currentDept] }).catch(() => {});
-    }
+    if (SCRIPT_URL && currentUserName) postApi({ action: "syncHeartbeat", name: currentUserName, lastAction: actionText + " - " + DEPT_NAMES[currentDept] }).catch(() => {});
   }
 
   async function verifyPin(dept, pin) {
@@ -754,14 +757,11 @@
     document.getElementById("activeDeptLabel").textContent = DEPT_NAMES[dept];
     document.getElementById("lockSessionBtn").style.display = (sessionToken || hasFullAdminAccess) ? "inline-block" : "none";
     document.body.classList.toggle("can-see-cost", hasFullAdminAccess || sessionRole === "finance");
-    renderTree();
-    recalc();
+    renderTree(); recalc();
     if (dept === "admin" && hasFullAdminAccess) {
       const apiInp = document.getElementById("apiUrlInput");
       if (apiInp) apiInp.value = SCRIPT_URL;
-      renderDeptLinks();
-      loadUsersForAdmin();
-      adminLoadSheet();
+      renderDeptLinks(); loadUsersForAdmin(); adminLoadSheet();
     }
     sendHeartbeat("فتح القسم");
   }
@@ -772,24 +772,16 @@
     if (pin === null) return;
     if (!await verifyPin(dept, pin.trim())) return alert("رمز الدخول غير صحيح.");
     authDepts[dept] = true;
-    if (sessionRole === "admin" || dept === "admin") {
-      hasFullAdminAccess = true;
-      authDepts = { sales:true, technical:true, finance:true, production:true, procurement:true, admin:true, guide:true };
-    }
-    await loadFromSheets();
-    applyDeptView(dept);
+    if (sessionRole === "admin" || dept === "admin") { hasFullAdminAccess = true; authDepts = { sales:true, technical:true, finance:true, production:true, procurement:true, admin:true, guide:true }; }
+    await loadFromSheets(); applyDeptView(dept);
   }
 
-  async function openDeptFromAdmin(dept) {
-    if (!hasFullAdminAccess) await switchDept("admin");
-    if (hasFullAdminAccess) applyDeptView(dept);
-  }
+  async function openDeptFromAdmin(dept) { if (!hasFullAdminAccess) await switchDept("admin"); if (hasFullAdminAccess) applyDeptView(dept); }
 
   async function lockAllSessions() {
     if (SCRIPT_URL && sessionToken) await postApi({ action: "logout", token: sessionToken }).catch(() => {});
     sessionToken = ""; sessionRole = "sales"; hasFullAdminAccess = false; authDepts = { sales:true, guide:true };
-    await loadFromSheets();
-    applyDeptView("sales");
+    await loadFromSheets(); applyDeptView("sales");
   }
 
   async function adminLoadSheet() {
@@ -800,20 +792,29 @@
     if (!res || !res.ok) { wrap.innerHTML = `<div class="alert err">تعذر قراءة الورقة.</div>`; return; }
     ADMIN_SHEET_HEADERS = res.headers || [];
     const rows = res.rows || [];
-    wrap.innerHTML = `<table><thead><tr>${ADMIN_SHEET_HEADERS.map(h => `<th>${h}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>${rows.map(r => `<tr id="admRow_${r.rowIndex}">${ADMIN_SHEET_HEADERS.map((h, ci) => `<td><input data-col="${h}" value="${String(r.data[ci] ?? "").replace(/"/g, "&quot;")}" style="min-width:110px;padding:4px 6px;font-size:0.78rem;" /></td>`).join("")}<td style="white-space:nowrap;"><button class="btn" style="padding:4px 8px;font-size:0.75rem;" onclick="adminSaveRow(${r.rowIndex})">حفظ</button> <button class="btn danger" style="padding:4px 8px;font-size:0.75rem;" onclick="adminDeleteRow(${r.rowIndex})">حذف</button></td></tr>`).join("")}</tbody></table>`;
+    const supIdx = ADMIN_SHEET_HEADERS.findIndex(h => String(h).trim().toLowerCase() === "supplier_name");
+    const sheetSuppliers = supIdx >= 0 ? rows.map(r => r.data[supIdx]) : [];
+    wrap.innerHTML = `<table><thead><tr>${ADMIN_SHEET_HEADERS.map(h => `<th>${h}</th>`).join("")}<th>إجراءات</th></tr></thead><tbody>${rows.map(r => `<tr id="admRow_${r.rowIndex}">${ADMIN_SHEET_HEADERS.map((h, ci) => {
+      const isSup = String(h).trim().toLowerCase() === "supplier_name";
+      const safeVal = String(r.data[ci] ?? "").replace(/"/g, "&quot;");
+      const listAttr = isSup ? ' list="supplierOptions" placeholder="اختر أو اكتب مورداً"' : "";
+      return `<td><input data-col="${h}"${listAttr} value="${safeVal}" style="min-width:130px;padding:4px 6px;font-size:0.78rem;" /></td>`;
+    }).join("")}<td style="white-space:nowrap;"><button class="btn" style="padding:4px 8px;font-size:0.75rem;" onclick="adminSaveRow(${r.rowIndex})">حفظ</button> <button class="btn danger" style="padding:4px 8px;font-size:0.75rem;" onclick="adminDeleteRow(${r.rowIndex})">حذف</button></td></tr>`).join("")}</tbody></table>`;
+    syncSupplierDatalist(sheetSuppliers);
   }
 
   function adminToggleAddForm() {
     const box = document.getElementById("adminAddRowBox");
     if (box.style.display === "block") { box.style.display = "none"; return; }
     if (!ADMIN_SHEET_HEADERS.length) return alert("اضغط (فتح الورقة) أولاً.");
-    box.innerHTML = `<div class="grid-3">${ADMIN_SHEET_HEADERS.map(h => `<div><label>${h}</label><input id="newCol_${h}" /></div>`).join("")}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="adminSubmitNewRow()">إضافة وحفظ</button><button class="btn secondary" onclick="document.getElementById('adminAddRowBox').style.display='none'">إلغاء</button></div>`;
+    syncSupplierDatalist();
+    box.innerHTML = `<div class="grid-3">${ADMIN_SHEET_HEADERS.map(h => { const isSup = String(h).trim().toLowerCase() === "supplier_name"; return `<div><label>${h}</label><input id="newCol_${h}"${isSup ? ' list="supplierOptions" placeholder="اختر أو اكتب مورداً"' : ""} /></div>`; }).join("")}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="adminSubmitNewRow()">إضافة وحفظ</button><button class="btn secondary" onclick="document.getElementById('adminAddRowBox').style.display='none'">إلغاء</button></div>`;
     box.style.display = "block";
   }
 
   async function adminSubmitNewRow() {
     const rowObj = {};
-    ADMIN_SHEET_HEADERS.forEach(h => { rowObj[h] = document.getElementById("newCol_" + h)?.value ?? ""; });
+    ADMIN_SHEET_HEADERS.forEach(h => { const val = document.getElementById("newCol_" + h)?.value ?? ""; rowObj[h] = val; if (String(h).trim().toLowerCase() === "supplier_name") persistCustomSupplier(val); });
     const res = await postApi({ action: "adminAddRow", sheetName: ADMIN_CURRENT_SHEET, rowObj });
     if (res?.ok) { document.getElementById("adminAddRowBox").style.display = "none"; await adminLoadSheet(); await loadFromSheets(); }
   }
@@ -821,7 +822,7 @@
   async function adminSaveRow(rowIndex) {
     const tr = document.getElementById("admRow_" + rowIndex);
     const rowObj = {};
-    tr.querySelectorAll("input[data-col]").forEach(inp => { rowObj[inp.dataset.col] = inp.value; });
+    tr.querySelectorAll("input[data-col]").forEach(inp => { rowObj[inp.dataset.col] = inp.value; if (String(inp.dataset.col).trim().toLowerCase() === "supplier_name") persistCustomSupplier(inp.value); });
     const res = await postApi({ action: "adminUpdateRow", sheetName: ADMIN_CURRENT_SHEET, rowIndex, rowObj });
     if (res?.ok) { alert("تم حفظ التعديل."); await loadFromSheets(); }
   }
@@ -853,10 +854,7 @@
     wrap.innerHTML = `<table><thead><tr><th>الاسم</th><th>البريد</th><th>القسم</th><th>الحالة</th><th>آخر مزامنة</th><th>إجراء</th></tr></thead><tbody>${users.map(u => `<tr><td>${u.Full_Name||""}</td><td>${u.Email||""}</td><td>${DEPT_NAMES[u.Department]||u.Department||""}</td><td>${u.Status||""}</td><td>${u.Last_Sync||""}</td><td>${u.Status!=="معتمد"?`<button class="btn" onclick="approveUser('${u.User_ID}')">اعتماد</button>`:"معتمد ✓"}</td></tr>`).join("")}</tbody></table>`;
   }
 
-  async function approveUser(userId) {
-    const res = await postApi({ action: "approveUser", userId });
-    if (res?.ok) { alert("تم الاعتماد."); loadUsersForAdmin(); }
-  }
+  async function approveUser(userId) { const res = await postApi({ action: "approveUser", userId }); if (res?.ok) { alert("تم الاعتماد."); loadUsersForAdmin(); } }
 
   function populatePresets() {
     document.getElementById("presetSelect").innerHTML = '<option value="">— تركيب مخصص —</option>' + FORMULAS.map(f => `<option value="${f.Formula_ID}">${f.Name_AR} (${f.Product_Type} - ${f.Concentration_Pct}%)</option>`).join("");
@@ -907,12 +905,7 @@
     const groups = {};
     MATERIALS.filter(m => m.Category !== "المذيبات والعبوات").filter(m => !q || String(m.Name_AR).toLowerCase().includes(q) || String(m.Category).toLowerCase().includes(q) || String(m.Supplier_Name || "").toLowerCase().includes(q)).forEach(m => (groups[m.Category] = groups[m.Category] || []).push(m));
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
-    document.getElementById("catalogTree").innerHTML = Object.entries(groups).map(([cat, items], idx) => `
-      <details class="tree-group" ${q || idx < 2 ? "open" : ""}>
-        <summary><span>${cat}</span><span class="mat-meta">${items.length}</span></summary>
-        ${items.map(m => `<div class="mat-item"><div><strong>${m.Name_AR}</strong><div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% | رصيد: ${m.Stock_Qty ?? "—"} غ ${m.Supplier_Name ? `| المورد: ${m.Supplier_Name}` : ""} ${canSeeCost && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div></div><button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button></div>`).join("")}
-      </details>
-    `).join("") || `<div class="mat-meta">لا توجد نتائج.</div>`;
+    document.getElementById("catalogTree").innerHTML = Object.entries(groups).map(([cat, items], idx) => `<details class="tree-group" ${q || idx < 2 ? "open" : ""}><summary><span>${cat}</span><span class="mat-meta">${items.length}</span></summary>${items.map(m => `<div class="mat-item"><div><strong>${m.Name_AR}</strong><div class="mat-meta">النوتة: ${m.Note_Level} | IFRA: ${m.IFRA_Max_Percent}% | رصيد: ${m.Stock_Qty ?? "—"} غ ${m.Supplier_Name ? `| المورد: ${m.Supplier_Name}` : ""} ${canSeeCost && m.Cost_Per_Unit_SAR !== undefined ? `| ${Number(m.Cost_Per_Unit_SAR).toFixed(2)} ر.س/غ` : ""}</div></div><button class="btn secondary" onclick="addMat('${m.ID}')">إضافة</button></div>`).join("")}</details>`).join("") || `<div class="mat-meta">لا توجد نتائج.</div>`;
   }
 
   function addMat(id) { if (!FORMULA.some(x => x.id === id)) { FORMULA.push({ id, pct:10 }); recalc(); } }
@@ -928,15 +921,7 @@
 
   function suggestMiddleNote() {
     const family = document.getElementById("fragranceFamily")?.value || "";
-    const familyMap = {
-      "شرقي عودي": ["العود", "البخور والمعمول", "الزهور"],
-      "عنبر وراتنجات": ["العنبر", "الزهور", "الأخشاب"],
-      "مسكي نقي": ["المسك", "الزهور"],
-      "زهري فاخر": ["الزهور"],
-      "خشبي": ["الأخشاب", "العود", "الزهور"],
-      "غورماند": ["الغورماند", "الزهور", "الحمضيات والتوابل"],
-      "جلدي ودخاني": ["التوابل والجلود", "البخور والمعمول", "الأخشاب"]
-    };
+    const familyMap = { "شرقي عودي":["العود","البخور والمعمول","الزهور"], "عنبر وراتنجات":["العنبر","الزهور","الأخشاب"], "مسكي نقي":["المسك","الزهور"], "زهري فاخر":["الزهور"], "خشبي":["الأخشاب","العود","الزهور"], "غورماند":["الغورماند","الزهور","الحمضيات والتوابل"], "جلدي ودخاني":["التوابل والجلود","البخور والمعمول","الأخشاب"] };
     const preferredCats = familyMap[family] || [];
     const pool = MATERIALS.filter(m => m.Category !== "المذيبات والعبوات");
     const candidate = pool.find(m => m.Note_Level === "Middle" && preferredCats.includes(m.Category)) || pool.find(m => preferredCats.includes(m.Category) && m.ID !== "MAT-001") || pool.find(m => m.Note_Level === "Middle") || pool[0];
@@ -965,32 +950,20 @@
     const pType = document.getElementById("productType").value;
     const canSeeCost = hasFullAdminAccess || sessionRole === "finance";
     syncPrintHeader();
-
     if (!SCRIPT_URL) { document.getElementById("syncStatus").textContent = "اربط رابط /exec من الإدارة"; return; }
     const r = await postApi({ action: "priceFormula", bottleSize: size, concentration: conc, carrierType: carrier, productType: pType, profitMargin: margin, laborCost: labor, items: FORMULA });
     if (!r || !r.ok) return;
-
-    const lineMap = {};
-    (r.lineItems || []).forEach(x => { lineMap[x.id] = x; });
+    const lineMap = {}; (r.lineItems || []).forEach(x => { lineMap[x.id] = x; });
     const sumPct = FORMULA.reduce((s, x) => s + Number(x.pct || 0), 0) || 1;
-
-    document.getElementById("formulaBody").innerHTML = FORMULA.map(item => {
-      const m = MATERIALS.find(x => x.ID === item.id);
-      if (!m) return "";
-      const li = lineMap[item.id] || { weightG: 0, cost: 0 };
-      return `<tr><td>${m.Name_AR}</td><td>${m.Note_Level}</td><td><input type="number" value="${item.pct}" min="0" style="width:62px;" onchange="updatePct('${m.ID}', this.value)" /></td><td>${Number(li.weightG).toFixed(2)} غ</td><td class="cost-secret">${canSeeCost && li.cost !== undefined ? Number(li.cost).toFixed(2) + " ر.س" : "—"}</td><td class="no-print"><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td></tr>`;
-    }).join("");
-
+    document.getElementById("formulaBody").innerHTML = FORMULA.map(item => { const m = MATERIALS.find(x => x.ID === item.id); if (!m) return ""; const li = lineMap[item.id] || { weightG: 0, cost: 0 }; return `<tr><td>${m.Name_AR}</td><td>${m.Note_Level}</td><td><input type="number" value="${item.pct}" min="0" style="width:62px;" onchange="updatePct('${m.ID}', this.value)" /></td><td>${Number(li.weightG).toFixed(2)} غ</td><td class="cost-secret">${canSeeCost && li.cost !== undefined ? Number(li.cost).toFixed(2) + " ر.س" : "—"}</td><td class="no-print"><button class="btn danger" onclick="removeMat('${m.ID}')">×</button></td></tr>`; }).join("");
     const nt = r.noteTotals || { Top:0, Middle:0, Base:0, Fixative:0 };
     const valMsgs = [];
     if (Math.abs(sumPct - 100) > 0.5) valMsgs.push(`مجموع النسب ${sumPct.toFixed(1)}%.`);
     if (!nt.Middle && pType !== "Oil") valMsgs.push("الهرم العطري يفتقد لنوتة قلب (Middle = 0%).");
     if (!nt.Base) valMsgs.push("الهرم العطري يفتقد لنوتة قاعدة (Base = 0%).");
     document.getElementById("validationBox").innerHTML = valMsgs.length ? `<div class="alert warn">مدقق البناء: ${valMsgs.join(" | ")}</div>` : `<div class="alert ok">الهرم العطري متوازن ومكتمل.</div>`;
-
     const warns = r.warnings || [];
     document.getElementById("ifraAlert").innerHTML = warns.length ? `<div class="alert err">تنبيه IFRA: ${warns.join(" | ")}</div>` : `<div class="alert ok">جميع النسب ضمن الحدود المرجعية.</div>`;
-
     lastCalc = { size, conc, finalPrice: Number(r.finalPrice || 0) };
     document.getElementById("oilWeightLbl").textContent = `${Number(r.oilWeight || 0).toFixed(2)} غ`;
     document.getElementById("solventWeightLbl").textContent = `${Number(r.solventWeight || 0).toFixed(2)} غ`;
@@ -998,54 +971,19 @@
     document.getElementById("netPriceLbl").textContent = `${Number(r.netPrice || 0).toFixed(2)} ر.س`;
     document.getElementById("vatLbl").textContent = `${Number(r.vat || 0).toFixed(2)} ر.س`;
     document.getElementById("finalPriceLbl").textContent = `${Number(r.finalPrice || 0).toFixed(2)} ر.س`;
-
-    const noteBars = renderBars([
-      { key:"Top", label:"الافتتاحية (Top)", pct:nt.Top||0, valueText:`${Number(nt.Top||0).toFixed(1)}%` },
-      { key:"Middle", label:"القلب (Middle)", pct:nt.Middle||0, valueText:`${Number(nt.Middle||0).toFixed(1)}%` },
-      { key:"Base", label:"القاعدة (Base)", pct:nt.Base||0, valueText:`${Number(nt.Base||0).toFixed(1)}%` },
-      { key:"Fixative", label:"المثبتات (Fixative)", pct:nt.Fixative||0, valueText:`${Number(nt.Fixative||0).toFixed(1)}%` }
-    ], { Top:"#2e90fa", Middle:"#f79009", Base:"#7a5af8", Fixative:"#12b76a" });
-    document.getElementById("notesChart").innerHTML = noteBars;
-    document.getElementById("techNotesChart").innerHTML = noteBars;
+    const noteBars = renderBars([{ key:"Top", label:"الافتتاحية (Top)", pct:nt.Top||0, valueText:`${Number(nt.Top||0).toFixed(1)}%` }, { key:"Middle", label:"القلب (Middle)", pct:nt.Middle||0, valueText:`${Number(nt.Middle||0).toFixed(1)}%` }, { key:"Base", label:"القاعدة (Base)", pct:nt.Base||0, valueText:`${Number(nt.Base||0).toFixed(1)}%` }, { key:"Fixative", label:"المثبتات (Fixative)", pct:nt.Fixative||0, valueText:`${Number(nt.Fixative||0).toFixed(1)}%` }], { Top:"#2e90fa", Middle:"#f79009", Base:"#7a5af8", Fixative:"#12b76a" });
+    document.getElementById("notesChart").innerHTML = noteBars; document.getElementById("techNotesChart").innerHTML = noteBars;
     document.getElementById("techChecks").innerHTML = warns.length ? `<div class="alert err">مراجعة فنية: ${warns.join(" | ")}</div>` : `<div class="alert ok">مطابق لحدود IFRA.</div>`;
-
     if (canSeeCost) {
       document.getElementById("finMatCost").textContent = `${Number(r.matCost || 0).toFixed(2)} ر.س`;
       document.getElementById("finOverheadCost").textContent = `${Number(r.overheadCost || 0).toFixed(2)} ر.س`;
       document.getElementById("finProfit").textContent = `${Number(r.profit || 0).toFixed(2)} ر.س`;
       document.getElementById("finMarginPct").textContent = `${Number(r.marginPct || 0).toFixed(1)}%`;
-      document.getElementById("financeChart").innerHTML = renderBars([
-        { key:"m", label:"المواد الخام", pct:r.finalPrice?(r.matCost/r.finalPrice)*100:0, valueText:`${Number(r.matCost||0).toFixed(2)} ر.س` },
-        { key:"o", label:"المذيب والعبوة والعمالة", pct:r.finalPrice?(r.overheadCost/r.finalPrice)*100:0, valueText:`${Number(r.overheadCost||0).toFixed(2)} ر.س` },
-        { key:"p", label:"صافي الربح", pct:r.finalPrice?(r.profit/r.finalPrice)*100:0, valueText:`${Number(r.profit||0).toFixed(2)} ر.س` },
-        { key:"v", label:"ضريبة 15%", pct:r.finalPrice?(r.vat/r.finalPrice)*100:0, valueText:`${Number(r.vat||0).toFixed(2)} ر.س` }
-      ], { m:"#1f1d1a", o:"#6c655c", p:"#067647", v:"#d97706" });
+      document.getElementById("financeChart").innerHTML = renderBars([{ key:"m", label:"المواد الخام", pct:r.finalPrice?(r.matCost/r.finalPrice)*100:0, valueText:`${Number(r.matCost||0).toFixed(2)} ر.س` }, { key:"o", label:"المذيب والعبوة والعمالة", pct:r.finalPrice?(r.overheadCost/r.finalPrice)*100:0, valueText:`${Number(r.overheadCost||0).toFixed(2)} ر.س` }, { key:"p", label:"صافي الربح", pct:r.finalPrice?(r.profit/r.finalPrice)*100:0, valueText:`${Number(r.profit||0).toFixed(2)} ر.س` }, { key:"v", label:"ضريبة 15%", pct:r.finalPrice?(r.vat/r.finalPrice)*100:0, valueText:`${Number(r.vat||0).toFixed(2)} ر.س` }], { m:"#1f1d1a", o:"#6c655c", p:"#067647", v:"#d97706" });
     }
-
     document.getElementById("prodOrderCard").innerHTML = `<div class="alert info"><strong>أمر تشغيل:</strong> ${document.getElementById("formulaName").value} | التعتيق: ${document.getElementById("macerationDays").value} يوم</div><table><thead><tr><th>المادة</th><th>الوزن (غ)</th></tr></thead><tbody>${FORMULA.map(i => { const m = MATERIALS.find(x => x.ID === i.id); const li = lineMap[i.id]; return m ? `<tr><td>${m.Name_AR}</td><td>${Number(li?.weightG||0).toFixed(2)} غ</td></tr>` : ""; }).join("")}</tbody></table>`;
     const lowItems = MATERIALS.filter(m => Number(m.Stock_Qty || 0) < 300);
-    document.getElementById("procTableWrap").innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>الرمز</th><th>المادة</th><th>المورد</th><th>المنشأ</th>
-            <th>التواصل</th><th>التخزين</th><th>الرصيد (غ)</th><th>الحالة</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${MATERIALS.map(m => `
-            <tr>
-              <td>${m.ID}</td>
-              <td>${m.Name_AR}</td>
-              <td>${m.Supplier_Name || "—"}</td>
-              <td>${m.Country_Code || "—"}</td>
-              <td style="font-size:0.75rem;">${m.Supplier_Contact || "—"}</td>
-              <td>${m.Storage_Temp_C || "15-25°C"}</td>
-              <td>${m.Stock_Qty ?? "—"}</td>
-              <td>${Number(m.Stock_Qty || 0) < 300 ? '<span style="color:#b42318;font-weight:700;">اطلب توريد</span>' : 'متوفر'}</td>
-            </tr>`).join("")}
-        </tbody>
-      </table>`;
+    document.getElementById("procTableWrap").innerHTML = `<table><thead><tr><th>الرمز</th><th>المادة</th><th>المورد</th><th>المنشأ</th><th>التواصل</th><th>التخزين</th><th>الرصيد (غ)</th><th>الحالة</th></tr></thead><tbody>${MATERIALS.map(m => `<tr><td>${m.ID}</td><td>${m.Name_AR}</td><td>${m.Supplier_Name || "—"}</td><td>${m.Country_Code || "—"}</td><td style="font-size:0.75rem;">${m.Supplier_Contact || "—"}</td><td>${m.Storage_Temp_C || "15-25°C"}</td><td>${m.Stock_Qty ?? "—"}</td><td>${Number(m.Stock_Qty || 0) < 300 ? '<span style="color:#b42318;font-weight:700;">اطلب توريد</span>' : 'متوفر'}</td></tr>`).join("")}</tbody></table>`;
     document.getElementById("admMatCount").textContent = MATERIALS.length;
     document.getElementById("admFormCount").textContent = FORMULAS.length;
     document.getElementById("admLowStock").textContent = lowItems.length;
@@ -1063,8 +1001,7 @@
       const saved = await postApi({ action: "saveOrder", customerName: cust, customerPhone: phone, formulaSummary: summary, bottleSize: lastCalc.size, concentration: lastCalc.conc, carrierType: document.getElementById("carrierType").value, productType: document.getElementById("productType").value, items: FORMULA });
       if (saved?.finalPrice !== undefined) lastCalc.finalPrice = Number(saved.finalPrice);
     }
-    syncPrintHeader();
-    sendHeartbeat("حفظ طلب: " + summary);
+    syncPrintHeader(); sendHeartbeat("حفظ طلب: " + summary);
     window.open(`https://wa.me/${SETTINGS.whatsapp}?text=${encodeURIComponent(`طلب جديد:\nالعميل: ${cust}\nالمنتج: ${summary}\nالإجمالي: ${Number(lastCalc.finalPrice||0).toFixed(2)} ر.س`)}`, "_blank");
   }
 
@@ -1073,14 +1010,9 @@
     try {
       const tParam = sessionToken ? `&token=${encodeURIComponent(sessionToken)}` : "";
       const [sRes, mRes, fRes, cRes, qRes, stRes, cpRes, poRes] = await Promise.all([
-        jsonp(`${SCRIPT_URL}?action=settings`),
-        jsonp(`${SCRIPT_URL}?action=catalog${tParam}`),
-        jsonp(`${SCRIPT_URL}?action=formulas`),
-        jsonp(`${SCRIPT_URL}?action=channels`),
-        sessionToken ? jsonp(`${SCRIPT_URL}?action=qc${tParam}`) : Promise.resolve([]),
-        sessionToken ? jsonp(`${SCRIPT_URL}?action=storage${tParam}`) : Promise.resolve([]),
-        jsonp(`${SCRIPT_URL}?action=compliance`),
-        sessionToken ? jsonp(`${SCRIPT_URL}?action=purchaseOrders${tParam}`) : Promise.resolve([])
+        jsonp(`${SCRIPT_URL}?action=settings`), jsonp(`${SCRIPT_URL}?action=catalog${tParam}`), jsonp(`${SCRIPT_URL}?action=formulas`), jsonp(`${SCRIPT_URL}?action=channels`),
+        sessionToken ? jsonp(`${SCRIPT_URL}?action=qc${tParam}`) : Promise.resolve([]), sessionToken ? jsonp(`${SCRIPT_URL}?action=storage${tParam}`) : Promise.resolve([]),
+        jsonp(`${SCRIPT_URL}?action=compliance`), sessionToken ? jsonp(`${SCRIPT_URL}?action=purchaseOrders${tParam}`) : Promise.resolve([])
       ]);
       if (sRes?.VAT_Pct) SETTINGS.vatPct = Number(sRes.VAT_Pct);
       if (sRes?.Oil_Density) SETTINGS.oilDensity = Number(sRes.Oil_Density);
@@ -1092,31 +1024,21 @@
       if (Array.isArray(stRes) && stRes.length) STORAGE_RULES = stRes;
       if (Array.isArray(cpRes) && cpRes.length) COMPLIANCE_TERMS = cpRes;
       if (Array.isArray(poRes)) PURCHASE_ORDERS = poRes;
-      populatePresets();
-      renderChannelPolicy();
+      syncSupplierDatalist(); populatePresets(); renderChannelPolicy();
     } catch (e) { document.getElementById("syncStatus").textContent = "تعذر الاتصال"; }
-    renderTree();
-    recalc();
+    renderTree(); recalc();
   }
 
   window.addEventListener("beforeprint", syncPrintHeader);
-  ["customerName", "customerPhone", "formulaName", "targetAudience", "fragranceFamily", "macerationDays"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("input", syncPrintHeader);
-  });
+  ["customerName", "customerPhone", "formulaName", "targetAudience", "fragranceFamily", "macerationDays"].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("input", syncPrintHeader); });
   if (syncChannel) syncChannel.onmessage = () => { if (hasFullAdminAccess && currentDept === "admin") loadUsersForAdmin(); };
 
   async function init() {
     const params = new URLSearchParams(location.search);
     currentUserName = (params.get("user") || "").trim();
     if (currentUserName) document.getElementById("userBadge").textContent = `المستخدم: ${currentUserName}`;
-    renderSuppliersDirectory();
-    populatePresets();
-    renderChannelPolicy();
-    renderTree();
-    syncPrintHeader();
-    await loadFromSheets();
-    sendHeartbeat("دخول النظام");
+    syncSupplierDatalist(); renderSuppliersDirectory(); populatePresets(); renderChannelPolicy(); renderTree(); syncPrintHeader();
+    await loadFromSheets(); sendHeartbeat("دخول النظام");
     const mode = params.get("mode");
     if (mode && DEPT_NAMES[mode] && mode !== "sales") await switchDept(mode);
   }
