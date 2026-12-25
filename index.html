@@ -176,7 +176,7 @@
         <div class="card no-print">
           <h2>2. شجرة الأصناف والمواد الخام (ديناميكية)</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-            <input id="searchMat" placeholder="بحث في العود، المسك، العنبر، الزهور، الأخشاب، البخور..." oninput="renderTree()" style="flex:1; min-width:220px;" />
+            <input id="searchMat" placeholder="بحث في العود، المسك، العنبر، الزهور، الموردين..." oninput="renderTree()" style="flex:1; min-width:220px;" />
             <button class="btn secondary" onclick="openAddMaterialModal()">+ إضافة صنف/تصنيف</button>
             <button class="btn" onclick="seedGlobalLibrary()">+ مكتبة عالمية</button>
           </div>
@@ -356,6 +356,15 @@
       </div>
 
       <div class="card" style="margin-top:12px; background:#fcfbf9;">
+        <h3>دليل الموردين والمصادر المرجعية (السعودية، سوريا، وعالمياً)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="btn" onclick="seedSuppliersToSheet()">إدراج الموردين في Raw_Materials</button>
+          <button class="btn secondary" onclick="copySuppliersCsv()">نسخ قالب CSV للاستيراد</button>
+        </div>
+        <div id="adminSuppliersBox" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px; background:#fcfbf9;">
         <h3>إدارة بيانات Google Sheets مباشرة (قراءة / إضافة / تعديل / حذف)</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
           <select id="adminSheetSelect" style="max-width:260px;">
@@ -419,11 +428,12 @@
           <li><strong>5. أمر الشراء والمستودع:</strong> إنشاء PO وتحديث Stock_Qty تلقائياً.</li>
         </ul>
       </div>
+      <h3 style="margin-top:14px;">ملخص الموردين والمصادر المرجعية</h3>
+      <div id="guideSuppliersBox" style="overflow-x:auto;"></div>
     </div>
   </section>
 </main>
 
-<!-- نافذة إضافة صنف/تصنيف ومورد ديناميكي -->
 <div id="addMatModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
   <div class="modal-box">
     <h2>إضافة صنف خام أو تصنيف جديد مع بيانات المورد</h2>
@@ -445,7 +455,7 @@
       <div><label>الرصيد الأولي (غ)</label><input id="newMatStock" type="number" value="500" /></div>
       <div><label>اسم المورد / الشركة</label><input id="newMatSupplier" placeholder="Givaudan / جذور العطور" /></div>
       <div><label>بلد المنشأ (SA/SY/INTL)</label><input id="newMatCountry" placeholder="SA / SY / FR / IN" /></div>
-      <div><label>وسيلة التواصل مع المورد</label><input id="newMatContact" placeholder="هاتف أو بريد إلكتروني" /></div>
+      <div><label>وسيلة التواصل مع المورد</label><input id="newMatContact" placeholder="أدخل الرقم أو البريد المعتمد" /></div>
       <div><label>حرارة التخزين</label><input id="newMatTemp" value="15-25°C" /></div>
       <div><label>مرجع IFRA / COA / SDS</label><input id="newMatRef" placeholder="IFRA-51 / COA-2026" /></div>
       <div><label>مدة التوريد (أيام)</label><input id="newMatLead" type="number" value="7" /></div>
@@ -462,7 +472,6 @@
   </div>
 </div>
 
-<!-- نافذة عرض السعر الرسمي -->
 <div id="quoteModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
   <div class="modal-box" id="quotePrintableBox">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px;">
@@ -477,7 +486,7 @@
 </div>
 
 <script>
-  const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoM5PARmmJ2nrGb4dzdRV7BQBwGB_yHWBna0cgx38MYn8o7t_0xZ7XvIiOhMkwP38B/exec";
+  const DEFAULT_SCRIPT_URL = "";
   const API_STORAGE_KEY = "perfume_lab_script_url_v1";
 
   function isValidAppsScriptUrl(url) {
@@ -517,6 +526,57 @@
     const inp = document.getElementById("apiUrlInput");
     if (inp) inp.value = SCRIPT_URL;
     document.getElementById("syncStatus").textContent = "غير متصل";
+  }
+
+  const SUPPLIERS_DIRECTORY = [
+    { Category:"العود", Supplier_Name:"عود المسك / المعيقلية / موردو العود", Country_Code:"SA", Supplier_Contact:"", SDS_IFRA_Ref:"CITES / COA", Storage_Temp_C:"15-25°C", Lead_Time_Days:7, Notes:"أدهان وخشب عود؛ التحقق من الرقم عبر الفرع أو السجل" },
+    { Category:"المسك", Supplier_Name:"جذور العطور / موردو الجملة", Country_Code:"SA", Supplier_Contact:"", SDS_IFRA_Ref:"IFRA-51", Storage_Temp_C:"15-25°C", Lead_Time_Days:7, Notes:"مسك أبيض وأكوردات؛ مراجعة الفاتورة للرقم المباشر" },
+    { Category:"العنبر", Supplier_Name:"IFF / Mane / أسواق العطور", Country_Code:"INTL", Supplier_Contact:"", SDS_IFRA_Ref:"SDS / IFRA", Storage_Temp_C:"15-25°C", Lead_Time_Days:21, Notes:"راتنجات ولابدانوم وبنزوين عبر الوكلاء المعتمدين" },
+    { Category:"الزهور", Supplier_Name:"Robertet / Symrise / مقطرات دمشق", Country_Code:"SY/FR", Supplier_Contact:"", SDS_IFRA_Ref:"IFRA-51 / COA", Storage_Temp_C:"15-25°C", Lead_Time_Days:14, Notes:"ورد دمشقي ونيرولي وياسمين؛ طلب COA لكل تشغيلة" },
+    { Category:"الأخشاب", Supplier_Name:"dsm-firmenich / موردو أخشاب", Country_Code:"INTL", Supplier_Contact:"", SDS_IFRA_Ref:"CITES / COA", Storage_Temp_C:"15-25°C", Lead_Time_Days:25, Notes:"صندل وڤيتيفر وباتشولي معتق" },
+    { Category:"البخور والمعمول", Supplier_Name:"مدحت باشا والبزورية / المعيقلية", Country_Code:"SY/SA", Supplier_Contact:"", SDS_IFRA_Ref:"SFDA / GSO", Storage_Temp_C:"15-25°C", Lead_Time_Days:7, Notes:"معمول ومواد دخانية؛ أخذ الرقم المباشر من الختم/الفاتورة" },
+    { Category:"الحمضيات والتوابل", Supplier_Name:"Givaudan / Symrise", Country_Code:"INTL", Supplier_Contact:"", SDS_IFRA_Ref:"IFRA-51", Storage_Temp_C:"15-25°C", Lead_Time_Days:14, Notes:"برغموت كالابريا وتوابل مع الالتزام بحدود IFRA" },
+    { Category:"المواد العطرية العالمية", Supplier_Name:"Givaudan / dsm-firmenich / IFF", Country_Code:"INTL", Supplier_Contact:"", SDS_IFRA_Ref:"IFRA-51 / SDS", Storage_Temp_C:"15-25°C", Lead_Time_Days:21, Notes:"Iso E Super وHedione عبر البوابات الرسمية" }
+  ];
+
+  function renderSuppliersDirectory() {
+    const html = `<table>
+      <thead><tr><th>التصنيف</th><th>المورد / المصدر</th><th>المنشأ</th><th>التواصل</th><th>الشهادة</th><th>التخزين</th><th>التوريد</th><th>ملاحظة</th></tr></thead>
+      <tbody>${SUPPLIERS_DIRECTORY.map(s => `
+        <tr>
+          <td>${s.Category}</td>
+          <td>${s.Supplier_Name}</td>
+          <td>${s.Country_Code}</td>
+          <td>${s.Supplier_Contact || "— (أدخل من الإدارة)"}</td>
+          <td>${s.SDS_IFRA_Ref}</td>
+          <td>${s.Storage_Temp_C}</td>
+          <td>${s.Lead_Time_Days} يوم</td>
+          <td class="mat-meta">${s.Notes}</td>
+        </tr>`).join("")}</tbody>
+    </table>`;
+    const a = document.getElementById("adminSuppliersBox");
+    const g = document.getElementById("guideSuppliersBox");
+    if (a) a.innerHTML = html;
+    if (g) g.innerHTML = html;
+  }
+
+  function copySuppliersCsv() {
+    const header = "Category,Supplier_Name,Country_Code,Supplier_Contact,SDS_IFRA_Ref,Storage_Temp_C,Lead_Time_Days";
+    const lines = SUPPLIERS_DIRECTORY.map(s =>
+      [s.Category, s.Supplier_Name, s.Country_Code, s.Supplier_Contact, s.SDS_IFRA_Ref, s.Storage_Temp_C, s.Lead_Time_Days]
+        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
+    );
+    navigator.clipboard?.writeText([header, ...lines].join("\n"));
+    alert("تم نسخ قالب CSV للموردين.");
+  }
+
+  async function seedSuppliersToSheet() {
+    if (!hasFullAdminAccess || !sessionToken) return alert("سجّل الدخول كمدير عام أولاً.");
+    const res = await postApi({ action: "seedSuppliers", suppliers: SUPPLIERS_DIRECTORY });
+    if (res?.ok) {
+      await loadFromSheets();
+      alert(`تم تحديث بيانات الموردين لعدد ${res.updated} صنف في Raw_Materials.`);
+    } else alert("تعذر التحديث.");
   }
 
   const GLOBAL_MATERIALS_LIBRARY = [
@@ -1050,6 +1110,7 @@
     const params = new URLSearchParams(location.search);
     currentUserName = (params.get("user") || "").trim();
     if (currentUserName) document.getElementById("userBadge").textContent = `المستخدم: ${currentUserName}`;
+    renderSuppliersDirectory();
     populatePresets();
     renderChannelPolicy();
     renderTree();
